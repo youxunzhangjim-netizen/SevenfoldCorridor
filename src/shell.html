@@ -52,18 +52,20 @@
               ><button id="zoom-in" aria-label="Zoom in">放大</button>
             </div>
           </div>
-          <div class="action-strip">
-            <p id="nearby" aria-live="polite"></p>
-            <button id="interact">閱讀 / 開門</button>
-          </div>
-          <div class="touch-controls" aria-label="Movement controls">
-            <div class="dpad">
-              <button data-dir="up" aria-label="Move up">↑</button
-              ><button data-dir="left" aria-label="Move left">←</button
-              ><button data-dir="down" aria-label="Move down">↓</button
-              ><button data-dir="right" aria-label="Move right">→</button>
+          <div class="play-strip">
+            <div class="touch-controls" aria-label="Movement controls">
+              <div class="dpad">
+                <button data-dir="up" aria-label="Move up">↑</button
+                ><button data-dir="left" aria-label="Move left">←</button
+                ><button data-dir="down" aria-label="Move down">↓</button
+                ><button data-dir="right" aria-label="Move right">→</button>
+              </div>
+              <span id="touch-tip"></span>
             </div>
-            <span id="touch-tip"></span>
+            <div class="action-strip">
+              <p id="nearby" aria-live="polite"></p>
+              <button id="interact">閱讀 / 開門</button>
+            </div>
           </div>
         </section>
         <aside id="field-panel">

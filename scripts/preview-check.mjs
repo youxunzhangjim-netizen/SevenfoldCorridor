@@ -39,7 +39,17 @@ await mobile.locator("#modal-content .primary").click();
 await mobile.screenshot({ path: "reports/mobile-zh.png" });
 assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
 const mapBox=await mobile.locator("#map").boundingBox();
+const zoom=await mobile.locator('.zoom').boundingBox();
+const year=await mobile.locator('#field-panel').boundingBox();
+assert(year.y + year.height <= zoom.y, 'The year label must leave the zoom controls exposed.');
+
 assert(mapBox.height>680,"Mobile drawing should occupy most of the viewport");
+for (const selector of ['[data-dir="up"]', '[data-dir="left"]', '[data-dir="down"]', '[data-dir="right"]', '#interact']) {
+  const button = await mobile.locator(selector).boundingBox();
+  assert(button.width >= 44 && button.height >= 44, selector + ' must be easy to tap');
+  assert(button.y >= mapBox.y + mapBox.height && button.y + button.height <= 844, selector + ' must fit below the drawing');
+}
+
 await mobile.locator("#field-notes").click();
 assert(await mobile.locator("#papers .paper").first().isVisible());
 await mobile.locator("#field-notes").click();
