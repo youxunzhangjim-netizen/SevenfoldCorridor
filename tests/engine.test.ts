@@ -170,6 +170,21 @@ describe("walls, doors and malformed movement", () => {
   });
   it("blocked target gives no walk route", () =>
     expect(pathTo(initial(), WINGS[0], { x: 480, y: 310 })).toEqual([]));
+  it("routes an off-center walker around the fifth wing room corner", () => {
+    const w = WINGS[4];
+    let s = { ...initial(4), sheet: { b0: 5, b1: 0 }, pos: { x: 309.5, y: 250 } };
+    const path = pathTo(s, w, { x: 310, y: 210 });
+    expect(path.length).toBeGreaterThan(0);
+    for (const p of path) {
+      for (let i = 0; i < 60 && Math.hypot(p.x - s.pos.x, p.y - s.pos.y) >= .03; i++) {
+        const direction = { x: p.x - s.pos.x, y: p.y - s.pos.y };
+        const dt = Math.min(1 / 60, Math.hypot(direction.x, direction.y) / WORLD.speed);
+        s = move(s, w, direction, dt).state;
+      }
+      expect(Math.hypot(p.x - s.pos.x, p.y - s.pos.y)).toBeLessThan(.03);
+    }
+    expect(s.pos.y).toBeCloseTo(210, 1);
+  });
   it("cannot collect remotely or finish early", () => {
     const s = initial();
     expect(collect(s, WINGS[0], "copper-key")).toEqual(s);

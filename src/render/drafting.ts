@@ -2,15 +2,16 @@ import {drawBaked} from '../assets/baked';
 import {paperGrain} from './watercolor';
 import {onionSkin} from "./onionSkinOverlay";
 import {PERIOD_OBJECTS} from "../data/periodObjects";
+import {atmosphere} from "../data/innAtmosphere";
+import {coastalView, windowLight, windowFrames, drawRoomFurnishings, drawPeriodObject, drawCorrespondence, drawSurveyor} from "./innIllustration";
 import {
   WORLD,
-  era,
-  rainy,
   sheetKey,
   tr,
   type State,
   type Wing,
   type Lang,
+  type Point,
   type Rect,
 } from "../engine/model";
 import { ready } from "../engine/game";
@@ -29,6 +30,9 @@ export class Drafting {
   previousSheet={b0:0,b1:0};
   activeProp="";
   propTime=0;
+  private lastPosition: Point | null = null;
+  private facing = 0;
+  private stride = 0;
   reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   constructor(private canvas: HTMLCanvasElement) {
     const c = canvas.getContext("2d");
@@ -122,10 +126,12 @@ export class Drafting {
     }
     c.translate(this.ox, this.oy);
     c.scale(this.scale, this.scale);
-    const rain = rainy(w.mode, s.sheet),
-      year = era(w.mode, s.sheet);
+    const {year, weather} = atmosphere(w.mode, s.sheet);
+    const rain = weather === "rain";
     const target = rain
       ? [218, 225, 225]
+      : weather === "overcast"
+        ? [232, 233, 219]
       : year === 1979
         ? [229, 216, 210]
         : year === 1969
@@ -163,17 +169,10 @@ export class Drafting {
     }
     for (let x = 60; x < 900; x += 25)
       this.line(x, 62, x, 558, "#8c7c6230", 0.6);
-    for (let j = 0; j < 23; j++) {
-      const x = 914 + j * 1.6;
-      const amp = this.reduced ? 0 : Math.sin(time * 0.35 + j) * 2;
-      c.beginPath();
-      c.strokeStyle = "#627d7b30";
-      c.lineWidth = 0.8;
-      c.moveTo(x + amp, 64);
-      c.bezierCurveTo(x - 6, 200, x + 8, 420, x, 556);
-      c.stroke();
-    }
-    for (const r of w.rooms) {
+    const weatherTime = this.reduced ? 0 : time;
+    coastalView(c, year, weather, weatherTime);
+    windowLight(c, weather, weatherTime);
+    for (const [roomIndex, r] of w.rooms.entries()) {
       c.fillStyle = "#c9c8a5";
       c.fillRect(r.x, r.y, r.w, r.h);
       if (this.tatami.complete && this.tatami.naturalWidth) {
@@ -183,16 +182,7 @@ export class Drafting {
         c.restore();
       }
       c.save();c.globalAlpha=.20;drawBaked(c,'tatami',r.x+r.w/2,r.y+r.h*.65,Math.min(r.w,r.h)*1.2,false);c.restore();
-      c.save();
-      c.strokeStyle = "#5b624b55";
-      c.lineWidth = 1;
-      c.strokeRect(r.x + 18, r.y + 42, 36, 57);
-      this.line(r.x + 18, r.y + 60, r.x + 54, r.y + 60, "#5b624b55");
-      this.line(r.x + 18, r.y + 82, r.x + 54, r.y + 82, "#5b624b55");
-      c.strokeRect(r.x + r.w - 62, r.y + 60, 40, 28);
-      c.strokeRect(r.x + r.w - 53, r.y + 43, 21, 10);
-      c.strokeRect(r.x + r.w - 53, r.y + 94, 21, 10);
-      c.restore();
+      drawRoomFurnishings(c, r, roomIndex, year);
       for (let i = 1; i < 3; i++)
         this.line(
           r.x + (i * r.w) / 3,
@@ -307,6 +297,7 @@ export class Drafting {
       if (wall.w > 20) c.fillRect(wall.x + 2, wall.y + 3, wall.w - 4, 1);
       c.fillStyle = "#343c37";
     }
+    windowFrames(c, weather);
     // Drawing dimensions and room openings share the same geometry as collision.
     this.line(60, 38, 900, 38, "#7c8071", 0.7);
     for (const x of [60, 300, 480, 660, 900]) {
@@ -323,28 +314,7 @@ export class Drafting {
     this.line(166, 583, 166, 591);
     this.text("5 m", 116, 605, 11, "#65705f", "Mono");
     for (const m of w.memories.filter((m) => m.sheet === sheetKey(s.sheet))) {
-      const read = s.notes.includes(m.id);
-      c.save();
-      c.translate(m.x, m.y);
-      c.rotate(-0.08);
-      c.fillStyle = "#b49f7b40";
-      c.fillRect(-10, -8, 24, 18);
-      c.fillStyle = read ? "#e3ddca" : "#fff9e8";
-      c.fillRect(-12, -11, 23, 17);
-      c.strokeStyle = read ? "#858573" : "#a84432";
-      c.lineWidth = 1.6;
-      c.strokeRect(-12, -11, 23, 17);
-      this.line(-8, -6, 6, -6, "#9c8f71", 0.7);
-      this.line(-8, -2, 3, -2, "#9c8f71", 0.7);
-      c.restore();
-      this.text(
-        read ? "✓" : "•",
-        m.x + 18,
-        m.y - 9,
-        18,
-        read ? "#4b6450" : "#a84432",
-        "Mono",
-      );
+      drawCorrespondence(c, m, s.notes.includes(m.id), Boolean(m.item));
     }
     c.strokeStyle = ready(s, w) ? "#a64531" : "#687467";
     c.lineWidth = 2;
@@ -369,55 +339,23 @@ export class Drafting {
       c.setLineDash([]);
     }
     if (overlay) onionSkin(c,w,this.previousSheet);
-    for(const prop of PERIOD_OBJECTS){
-      const active=this.activeProp===prop.id&&time-this.propTime<2;
-      const bob=active&&!this.reduced?Math.sin((time-this.propTime)*12)*4:0;
-      c.save();c.translate(prop.x,prop.y);c.strokeStyle='#594a35';c.fillStyle='#ded1af';c.lineWidth=1.5;
-      if(prop.id==='radio'){c.fillRect(-13,-8,26,16);c.strokeRect(-13,-8,26,16);for(let x=-8;x<4;x+=3)this.line(x,-5,x,5,'#806d4c');this.line(5,-7,12,-20);}
-      else if(prop.id==='boots'){for(const x of [-8,3]){c.fillStyle='#5e6c5e';c.fillRect(x,-11,7,18);c.fillRect(x,4,11,6);}}
-      else if(prop.id==='chime'){this.line(0,-18,bob,-5);c.beginPath();c.arc(bob,0,7,Math.PI,0);c.stroke();this.line(bob,0,bob*2,16);}
-      else{for(let x=-12;x<=12;x+=6){c.beginPath();c.moveTo(x,-18);c.quadraticCurveTo(x+4+bob,0,x+bob,18);c.stroke();}}
-      if(active){c.strokeStyle='#a94332';c.beginPath();c.arc(0,0,22+Math.abs(bob),0,Math.PI*2);c.stroke();}c.restore();
+    for (const prop of PERIOD_OBJECTS) {
+      const active = this.activeProp === prop.id && time - this.propTime < 2;
+      const sway = active && !this.reduced ? Math.sin((time-this.propTime)*12)*4 : 0;
+      drawPeriodObject(c, prop.id, prop.x, prop.y, sway);
     }
-    const pulse = this.reduced ? 0 : Math.sin(time * 3) * 1.4;
-    c.fillStyle = "#463b2c20";
-    c.beginPath();
-    c.ellipse(s.pos.x + 3, s.pos.y + 9, 12, 5, 0, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = "#a84230";
-    c.beginPath();
-    c.arc(s.pos.x, s.pos.y, 10, 0, Math.PI * 2);
-    c.fill();
-    c.strokeStyle = "#fff9e6";
-    c.lineWidth = 2.3;
-    c.stroke();
-    c.fillStyle = "#ead8b7";
-    c.beginPath();
-    c.arc(s.pos.x, s.pos.y - 4, 4.5, 0, Math.PI * 2);
-    c.fill();
-    c.strokeStyle = "#a8423038";
-    c.lineWidth = 1;
-    c.beginPath();
-    c.arc(s.pos.x, s.pos.y, 17 + pulse, 0, Math.PI * 2);
-    c.stroke();
-    if (rain && !this.reduced) {
-      c.save();
-      c.beginPath();
-      c.rect(908, 60, 44, 500);
-      c.clip();
-      for (let i = 0; i < 28; i++) {
-        const y = (i * 47 + time * 70) % 510;
-        this.line(
-          915 + (i % 4) * 10,
-          y,
-          909 + (i % 4) * 10,
-          y + 13,
-          "#58788870",
-          0.7,
-        );
+    let moving = false;
+    if (this.lastPosition) {
+      const dx = s.pos.x - this.lastPosition.x, dy = s.pos.y - this.lastPosition.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > .045 && distance < 12) {
+        this.facing = Math.atan2(dy, dx) - Math.PI / 2;
+        this.stride = (this.stride + distance * .44) % (Math.PI * 2);
+        moving = !this.reduced;
       }
-      c.restore();
     }
+    this.lastPosition = { ...s.pos };
+    drawSurveyor(c, s.pos, this.facing, this.stride, moving);
     if (year === 1979) {
       for (let i = 0; i < 7; i++) {
         const x = 363 + i * 37;

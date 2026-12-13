@@ -195,14 +195,21 @@ export function pathTo(s: State, w: Wing, target: Point): Point[] {
   const a = cell(s.pos),
     b = cell(target);
   const walls = solids(w, s.sheet);
-  const free = (x: number, y: number) =>
-    x >= 0 &&
-    y >= 0 &&
-    x < cols &&
-    y < rows &&
-    !walls.some((r) =>
-      overlaps({ x: x * step + 10, y: y * step + 10 }, r, WORLD.radius),
-    );
+  const offsets = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]] as const;
+  function waypoint(x: number, y: number): Point {
+    const center = { x: x * step + 10, y: y * step + 10 };
+    // A tangent grid center can stop an off-center walker on a room corner.
+    for (const [dx, dy] of offsets) {
+      const p = { x: center.x + dx, y: center.y + dy };
+      if (!walls.some((r) => overlaps(p, r, WORLD.radius + 1))) return p;
+    }
+    return center;
+  }
+  const free = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
+    const p = waypoint(x, y);
+    return !walls.some((r) => overlaps(p, r, WORLD.radius));
+  };
   if (!free(b.x, b.y)) return [];
   const preserve =
     (Math.hypot(target.x - w.goal.x, target.y - w.goal.y) < 35 &&
@@ -220,10 +227,7 @@ export function pathTo(s: State, w: Wing, target: Point): Point[] {
       const out: Point[] = [];
       let k = key(c.x, c.y);
       while (visited.get(k) !== -1) {
-        out.push({
-          x: (k % cols) * step + 10,
-          y: Math.floor(k / cols) * step + 10,
-        });
+        out.push(waypoint(k % cols, Math.floor(k / cols)));
         k = visited.get(k)!;
       }
       return out.reverse();
@@ -242,8 +246,8 @@ export function pathTo(s: State, w: Wing, target: Point): Point[] {
         free(x, y) &&
         (!preserve ||
           !crossings(
-            { x: c.x * step + 10, y: c.y * step + 10 },
-            { x: x * step + 10, y: y * step + 10 },
+            waypoint(c.x, c.y),
+            waypoint(x, y),
             w.branches,
           ).length)
       ) {

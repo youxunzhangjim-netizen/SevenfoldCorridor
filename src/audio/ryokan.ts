@@ -1,3 +1,4 @@
+import type { InnWeather } from "../data/innAtmosphere";
 import stepSample from '../assets/audio/footstep_wood_000.ogg';
 import bellSample from '../assets/audio/impactBell_heavy_000.ogg';
 import {StudioAssetLoader} from '../shared/AssetLoader';
@@ -22,6 +23,9 @@ export class RyokanAudio {
   private oneShots: HTMLAudioElement[] = [];
   private targets = [0.2, 0, 0, 0.1];
   private ticker = 0;
+  private stepRate = 1;
+  private stepCutoff = 3600;
+  private stepSide = 1;
   private active = false;
   private paused = true;
   private unavailable = false;
@@ -69,12 +73,15 @@ export class RyokanAudio {
       a.volume = Math.max(0, Math.min(1, a.volume + (target - a.volume) * 0.1));
     });
   }
-  scene(raining: boolean, hasClock: boolean) {
+  scene(weather: InnWeather, year: number, hasClock: boolean) {
+    const earlier = Math.max(0, Math.min(1, (1999 - year) / 50));
+    this.stepRate = 1 - earlier * .13;
+    this.stepCutoff = weather === "rain" ? 1800 : weather === "overcast" ? 2600 : 4300;
     this.targets = [
-      raining ? 0.1 : 0.2,
-      raining ? 0.16 : 0,
-      hasClock ? 0.055 : 0,
-      0.1,
+      weather === "rain" ? .085 : weather === "overcast" ? .145 : .21,
+      weather === "rain" ? .19 : 0,
+      hasClock ? .04 + earlier * .018 : 0,
+      .07 + earlier * .034,
     ];
   }
   async configure(sound: boolean, music: boolean, play = false) {
@@ -99,7 +106,7 @@ export class RyokanAudio {
   async resume() {
     if (this.active && this.enabled) await this.unlock();
   }
-  cue(kind: "step" | "turn" | "pickup" | "locked" | "win") {
+  cue(kind: "step" | "turn" | "pickup" | "locked" | "win", tatami = false) {
     if (
       !this.ctx ||
       !this.enabled ||
@@ -107,7 +114,12 @@ export class RyokanAudio {
       this.ctx.state !== "running"
     )
       return;
-    if(kind==='step'&&this.sample('step',.09))return;
+    if (kind === "step") {
+      this.stepSide *= -1;
+      const roomGain = tatami ? .063 : .09;
+      const cutoff = Math.min(this.stepCutoff, tatami ? 1280 : Infinity);
+      if (this.sample("step", roomGain, this.stepRate + this.stepSide * .026, cutoff)) return;
+    }
     const c = this.ctx,
       t = c.currentTime;
     const notes =
@@ -149,9 +161,19 @@ export class RyokanAudio {
       void a.play().catch((e) => this.problem(String(e)));
     }
   }
-  private sample(id:string,gain:number,rate=1){
-    const c=this.ctx,b=this.samples.get(id);if(!c||!b||!this.enabled||this.paused||this.sampleVoices.size>=8)return false;
-    const src=c.createBufferSource(),volume=c.createGain();src.buffer=b;src.playbackRate.value=rate;volume.gain.value=gain;src.connect(volume);volume.connect(c.destination);this.sampleVoices.add(src);src.onended=()=>{this.sampleVoices.delete(src);src.disconnect();volume.disconnect();};src.start();return true;
+  private sample(id:string, gain:number, rate=1, cutoff?:number){
+    const c=this.ctx,b=this.samples.get(id);
+    if(!c||!b||!this.enabled||this.paused||this.sampleVoices.size>=8)return false;
+    const src=c.createBufferSource(), volume=c.createGain();
+    src.buffer=b;src.playbackRate.value=rate;volume.gain.value=gain;
+    const filter = cutoff ? c.createBiquadFilter() : undefined;
+    if (filter && cutoff) {
+      filter.type="lowpass";filter.frequency.value=cutoff;filter.Q.value=.35;
+      src.connect(filter);filter.connect(volume);
+    } else src.connect(volume);
+    volume.connect(c.destination);this.sampleVoices.add(src);
+    src.onended=()=>{this.sampleVoices.delete(src);src.disconnect();filter?.disconnect();volume.disconnect();};
+    src.start();return true;
   }
   object(id:'radio'|'boots'|'chime'|'curtain'){
     if(id==='boots'){this.cue('step');return;}if(id==='chime'&&this.sample('bell',.075,1.9))return;

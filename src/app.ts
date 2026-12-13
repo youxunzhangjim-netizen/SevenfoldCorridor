@@ -1,5 +1,6 @@
 import {ACHIEVEMENTS,NIGHT_CLUE,emptyProgress,parseProgress,record,marks,startNight,visitNight,nightComplete,type NightRun} from './engine/achievements';
 import {PERIOD_OBJECTS} from "./data/periodObjects";
+import {atmosphere} from "./data/innAtmosphere";
 import { WINGS } from "./data/wings";
 import {
   initial,
@@ -16,7 +17,6 @@ import {
   tr,
   WORLD,
   era,
-  rainy,
   sheetKey,
   type Lang,
   type Text,
@@ -551,15 +551,19 @@ function refresh() {
     "survey-stamp",
     state.finished ? t("已歸檔", "SURVEYED") : t("測繪中", "FIELD NOTES"),
   );
-  text("year", String(era(w.mode, state.sheet)));
+  const {year, weather} = atmosphere(w.mode, state.sheet);
+  text("year", String(year));
   text(
     "weather",
-    rainy(w.mode, state.sheet)
+    weather === "rain"
       ? t("簷下的雨", "Rain on the eaves")
-      : era(w.mode, state.sheet) === 1949
-        ? t("創館清晨", "The first dawn")
-        : t("海風與暮色", "Sea breeze & evening"),
+      : weather === "overcast"
+        ? t("窗外陰天", "Overcast")
+        : year === 1949
+          ? t("創館清晨", "The first dawn")
+          : t("海風與暮色", "Sea breeze & evening"),
   );
+  canvas.dataset.weather = weather;
   text("objective", tr(w.intro, lang));
   text("hint-text", night?tr(NIGHT_CLUE,lang):hints ? tr(w.hints[Math.min(hints - 1, 2)], lang) : "");
   const names = w.memories.filter(
@@ -616,7 +620,8 @@ function refresh() {
       a.setAttribute("aria-current", "true");
   }
   audio.scene(
-    rainy(w.mode, state.sheet),
+    weather,
+    year,
     w.branches.some((b) => b.kind === "clock"),
   );
   updateNearby();
@@ -704,7 +709,9 @@ function frame(time: number) {
       state = result.state;
       stepDistance += result.moved;
       if (stepDistance > 32) {
-        audio.cue("step");
+        const onTatami = w.rooms.some(room => state.pos.x >= room.x && state.pos.x < room.x + room.w
+          && state.pos.y >= room.y && state.pos.y < room.y + room.h);
+        audio.cue("step", onTatami);
         stepDistance = 0;
       }
       if (result.shifted) {
