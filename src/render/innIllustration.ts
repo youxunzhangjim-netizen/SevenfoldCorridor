@@ -203,12 +203,12 @@ export function drawCorrespondence(c: CanvasRenderingContext2D, pos: Point, read
   c.rotate(envelope ? -.19 : .08);
   oval(c, 2, 8, 19, 5, "#4f402b36");
   const border = read ? "#928167" : "#8a4e3b";
-  if (envelope || !read) {
-    box(c, -16, -10, 32, 21, read ? "#d6ccb6" : "#f4e7c4", border);
+  if (!read) {
+    box(c, -16, -10, 32, 21, "#f4e7c4", border);
     stroke(c, [[-15,-9],[0,1],[15,-9]], "#a38262", .9);
     stroke(c, [[-15,10],[-6,0]], "#a382627a", .75);
     stroke(c, [[15,10],[6,0]], "#a382627a", .75);
-    oval(c, 0, 1, 3.9, 3.6, read ? "#a59374" : "#9e4939");
+    oval(c, 0, 1, 3.9, 3.6, "#9e4939");
   } else {
     box(c, -14, -11, 28, 22, "#e8dfc8", border);
     for (const [y, length] of [[-6, 17], [-2, 19], [2, 14], [6, 9]]) {

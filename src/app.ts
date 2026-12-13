@@ -165,8 +165,8 @@ function intro() {
   el(
     "p",
     t(
-      "你是圖上的紅衣測繪員。用方向鍵、WASD 或點按地板移動；走近朱紅紙條或門，按 E 或空白鍵互動。",
-      "You are the surveyor in red. Move with the arrow keys, WASD or a tap on the floor. Approach a red-edged note or door, then press E or Space.",
+      "圖上拿著手帳的人就是你。用方向鍵、WASD 或點按地板移動；走近朱紅紙條或門，按 E 或空白鍵互動。",
+      "You are the surveyor carrying a notebook. Move with the arrow keys, WASD or a tap on the floor. Approach a red-edged note or door, then press E or Space.",
     ),
   );
   const a=actions();a.classList.add('entry-actions');
@@ -185,8 +185,8 @@ function help() {
   el(
     "p",
     t(
-      "① 移動：方向鍵、WASD，或點按想去的地板。手機也有方向按鈕，右下角可縮放。\n② 閱讀：走近朱紅紙條，按 E、空白鍵或「閱讀／開門」。已讀紙條會留下勾記。\n③ 紙頁：繞過庭院中央的古井或燈籠，觀察年份改變。順向和反向都能走；院子本身不能穿過。\n④ 開門：找到當前年代可以進入的房間，帶上物件到出口。門上的 × 表示它在這一頁關著。\n⑤ 提示：需要時再按「需要一點提示」，會逐步說得更具體。",
-      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. A tick marks notes already read.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
+      "① 移動：方向鍵、WASD，或點按想去的地板。手機也有方向按鈕，右下角可縮放。\n② 閱讀：走近朱紅紙條，按 E、空白鍵或「閱讀／開門」。讀過的信會在圖上攤開。\n③ 紙頁：繞過庭院中央的古井或燈籠，觀察年份改變。順向和反向都能走；院子本身不能穿過。\n④ 開門：找到當前年代可以進入的房間，帶上物件到出口。門上的 × 表示它在這一頁關著。\n⑤ 提示：需要時再按「需要一點提示」，會逐步說得更具體。",
+      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. Letters stay open on the map once you read them.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
     ),
   );
   el(
