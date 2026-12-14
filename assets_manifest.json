@@ -16,9 +16,9 @@
       "status": "ready",
       "license": "CC0-1.0",
       "source": "Local reproducible Blender construction",
-      "triangles": 664,
+      "triangles": 5894,
       "resolution": null,
-      "sha256": "d0c00a4a4065b832581be03283408bd2343aaaab2e7da12c11dbb85c74e3ab3d"
+      "sha256": "cf5ce320731f135f236044bad9a4979c4b7216ccb6ae51ff17c42c8a0803b2c3"
     },
     {
       "id": "well",
@@ -28,12 +28,12 @@
       "status": "ready",
       "license": "CC0-1.0",
       "source": "Local reproducible Blender construction",
-      "triangles": 664,
+      "triangles": 5894,
       "resolution": [
-        256,
-        256
+        512,
+        512
       ],
-      "sha256": "5cc8ab46bec0f7c5714f75d1dacefa9c3cc7a19f676ba4b5ad070f4bd5a8704b"
+      "sha256": "5272a3bd32005c5c1b58f76e64d9733e62abd217678e243232f237691b7fd1a7"
     },
     {
       "id": "well_normal",
@@ -42,10 +42,10 @@
       "status": "ready",
       "license": "CC0-1.0",
       "resolution": [
-        256,
-        256
+        512,
+        512
       ],
-      "sha256": "66a745c65c6da60ea7513eb33562db557e4fc2e63cb9b79e2a95f1858f9e8f61"
+      "sha256": "e1280498a799afaf71634d9c885959e4029542fa4d903e1805884b6ff412be1d"
     },
     {
       "id": "lantern",
@@ -315,10 +315,10 @@
       "license": "CC0-1.0",
       "source": "src/assets/generated/well.png",
       "resolution": [
-        256,
-        256
+        512,
+        512
       ],
-      "sha256": "0ee072bf516612272309b9df74cd57374858ec91dff79d7d6360df50f818bcb2"
+      "sha256": "f1c99f0e67b73014b5ab7df1484b51a1fc72ed31b8bb47f24bd08d279405af36"
     },
     {
       "id": "well_normal_webp",
@@ -328,10 +328,10 @@
       "license": "CC0-1.0",
       "source": "src/assets/generated/well_normal.png",
       "resolution": [
-        256,
-        256
+        512,
+        512
       ],
-      "sha256": "b637ab10d539af1d9a9ecd59a4dbb7f52bb4caf90adfee3b59dcd6dd98cd4dc1"
+      "sha256": "4060a6f1f47017009e7ed073024c893ab0c9d8111f17fa6d67a122d28c68f21e"
     }
   ],
   "externalCC0Assets": [
