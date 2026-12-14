@@ -269,7 +269,7 @@ try {
   const offline = await browser.newPage();
   await offline.context().setOffline(true);
   await offline.goto(
-    pathToFileURL(path.resolve("sevenfold_corridor.html")).href,
+    pathToFileURL(path.resolve("SevenfoldCorridor.html")).href,
   );
   await offline.locator("#modal-content .primary").click();
   assert.equal(await offline.locator("#map").getAttribute("data-sheet"), "0:0");

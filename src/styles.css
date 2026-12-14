@@ -638,7 +638,7 @@ dialog .dialog-actions button:not(.primary):hover { background: #ded4bd; }
 #app{height:100dvh;max-width:none;padding:0;display:flex;flex-direction:column}header{height:44px;min-height:44px;padding:0 12px}main{flex:1;display:block;position:relative;min-height:0;padding:0}.drawing{height:100%;display:flex;flex-direction:column}.plate-head{position:absolute;top:3px;left:18px;z-index:1;pointer-events:none;min-height:0;padding:0;border:0}.plate-head h1,html[lang="en"] .plate-head h1{font-size:17px;line-height:1.45}.plate-head .eyebrow,.stamp{display:none}#blueprintFrame{flex:1;min-height:0;height:auto;border:0}#map{width:100%;height:100%}.action-strip{min-height:40px;height:40px;padding:0 14px}.action-strip p{font-size:12px}aside#field-panel{position:absolute;right:12px;bottom:94px;width:214px;max-height:68vh;overflow:auto;background:#f1ecdeee;border:1px solid #9c927a;padding:10px;display:block;z-index:3}#field-panel:not(.expanded){width:170px;padding:5px 10px}#field-panel:not(.expanded)>*:not(.time-title){display:none}#field-panel.expanded .brief,#field-panel.expanded .inventory,#field-panel.expanded .sidebar-bottom{display:block}#field-panel.expanded .brief>p,#field-panel.expanded .inventory{display:block}#field-panel h2,#paper-label{display:none}#field-panel .time-title{display:flex;gap:8px;align-items:center}#field-panel .time-title strong{font-size:22px}footer{display:none}.touch-controls span{display:none}nav{gap:4px}nav button{font-size:12px;padding:6px}.zoom{bottom:4px;right:14px}button:active{transform:scale(.97)}
 @media(max-width:640px){.wordmark{display:none}header{justify-content:center}.plate-head{left:10px}.plate-head h1,html[lang="en"] .plate-head h1{font-size:14px}#field-panel:not(.expanded){width:110px}.action-strip p{max-width:62%;font-size:11px}#blueprintFrame{min-height:0}.drawing{min-height:0}aside#field-panel{max-height:60vh}#field-panel.expanded .brief button{margin:8px 0}}
 
-@media(hover:hover){#field-panel:not(.expanded):hover,#field-panel:not(.expanded):focus-within{width:214px;padding:10px}#field-panel:not(.expanded):hover>*,#field-panel:not(.expanded):focus-within>*{display:block}#field-panel:not(.expanded):hover #papers,#field-panel:not(.expanded):focus-within #papers{display:flex}.paper:hover,.paper:focus-visible{transform:scale(1.35);background:#f7f1df;z-index:4}}
+@media(hover:hover) and (min-width:641px){#field-panel:not(.expanded):hover,#field-panel:not(.expanded):focus-within{width:214px;padding:10px}#field-panel:not(.expanded):hover>*,#field-panel:not(.expanded):focus-within>*{display:block}#field-panel:not(.expanded):hover #papers,#field-panel:not(.expanded):focus-within #papers{display:flex}.paper:hover,.paper:focus-visible{transform:scale(1.35);background:#f7f1df;z-index:4}}
 
 .dialog-actions.entry-actions{display:flex;flex-direction:column;max-width:280px;margin:20px auto;gap:10px}.entry-actions button{min-height:44px}
 
@@ -677,7 +677,7 @@ dialog .dialog-actions button:not(.primary):hover { background: #ded4bd; }
   .play-strip #interact { min-height: 44px; min-width: 44px; font-size: 13px; }
   .zoom button { min-height: 44px; min-width: 44px; }
   aside#field-panel { bottom: calc(158px + env(safe-area-inset-bottom, 0px)); max-height: min(60dvh, calc(100dvh - 212px)); }
-  #field-panel:not(.expanded) { width: auto; }
+  #field-panel:not(.expanded) { width: auto; pointer-events: none; }
   #field-panel:not(.expanded) #weather { display: none; }
 }
 

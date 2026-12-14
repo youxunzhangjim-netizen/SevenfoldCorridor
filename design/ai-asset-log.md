@@ -2,7 +2,7 @@ AI-assisted copy record, 2026-12-05. Codex (GPT-6). Inputs: existing repository 
 
 Exact source replacements follow. UI markup removals are recorded alongside text. New localization pairs contain the entire zh-TW and English strings.
 
-Source: `src/app.ts`
+Source: `src/SevenfoldCorridor.ts`
 
 Before:
 ```text

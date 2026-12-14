@@ -8,11 +8,14 @@ import {
   type Wing,
   type Point,
   type Mode,
+  type EraWork,
 } from "./model";
 import { crossings, overlaps } from "./geometry";
+import { emptyEraWork, eraPuzzleBlocks, eraPuzzleComplete, eraPuzzleScene } from "./eraPuzzle";
 export function initial(wing = 0): State {
   return {
     wing,
+    eraWork: emptyEraWork(),
     sheet: { b0: 0, b1: 0 },
     pos: { x: 340, y: 500 },
     items: [],
@@ -40,9 +43,10 @@ export function turn(mode: Mode, s: Sheet, axis: 0 | 1, delta: number): Sheet {
     b1: 0,
   };
 }
-export function solids(w: Wing, s: Sheet) {
+export function solids(w: Wing, s: Sheet, eraWork: EraWork = emptyEraWork()) {
   return [
     ...w.walls,
+    ...eraPuzzleBlocks(w, s, eraWork),
     ...w.rooms.filter((r) => !r.open.includes(sheetKey(s))).map((r) => r.door),
   ];
 }
@@ -68,12 +72,12 @@ export function move(state: State, w: Wing, direction: Point, dt: number) {
       { x: 0, y: dy },
     ]) {
       const next = { x: s.pos.x + d.x, y: s.pos.y + d.y };
-      if (solids(w, s.sheet).some((r) => overlaps(next, r, WORLD.radius)))
+      if (solids(w, s.sheet, s.eraWork).some((r) => overlaps(next, r, WORLD.radius)))
         continue;
       let sheet = { ...s.sheet };
       for (const hit of crossings(s.pos, next, w.branches))
         sheet = turn(w.mode, sheet, hit.point.axis, hit.delta);
-      if (solids(w, sheet).some((r) => overlaps(next, r, WORLD.radius)))
+      if (solids(w, sheet, s.eraWork).some((r) => overlaps(next, r, WORLD.radius)))
         continue;
       if (sheetKey(sheet) !== sheetKey(s.sheet)) {
         shifted++;
@@ -113,7 +117,8 @@ export function ready(s: State, w: Wing) {
   return (
     sheetKey(s.sheet) === w.goalSheet &&
     w.goalItems.every((x) => s.items.includes(x)) &&
-    w.goalNotes.every((x) => s.notes.includes(x))
+    w.goalNotes.every((x) => s.notes.includes(x)) &&
+    eraPuzzleComplete(s, w)
   );
 }
 export function complete(s: State, w: Wing) {
@@ -124,6 +129,10 @@ export function complete(s: State, w: Wing) {
     completed: [...new Set([...s.completed, s.wing])],
     finished: true,
   };
+}
+export function canEnterWing(s: State, index: number, wings: Wing[]) {
+  const wing = wings[index];
+  return !!wing && (index === 0 || s.completed.includes(wing.eraPuzzle ? 0 : index - 1));
 }
 export function enter(s: State, index: number, w: Wing) {
   return {
@@ -138,7 +147,12 @@ export function enter(s: State, index: number, w: Wing) {
 const saveSchema = z.object({
   version: z.literal(1),
   state: z.object({
-    wing: z.number().int().min(0).max(4),
+    wing: z.number().int().nonnegative(),
+    eraWork: z.object({
+      crank: z.enum(["resting", "carried", "installed"]),
+      bracket: z.enum(["resting", "carried", "installed"]),
+      readRegister: z.boolean(),
+    }).strict().default(emptyEraWork),
     sheet: z.object({
       b0: z.number().int().min(0).max(5),
       b1: z.number().int().min(0).max(1),
@@ -149,7 +163,7 @@ const saveSchema = z.object({
     }),
     items: z.array(z.string().max(60)).max(30),
     notes: z.array(z.string().max(60)).max(80),
-    completed: z.array(z.number().int().min(0).max(4)).max(5),
+    completed: z.array(z.number().int().nonnegative()).max(32),
     steps: z.number().min(0).max(1e9),
     turns: z.number().int().min(0).max(1e6),
     seconds: z.number().min(0).max(1e9),
@@ -164,6 +178,11 @@ export function loadSave(input: unknown, wings: Wing[]) {
   const data = saveSchema.parse(input);
   const s = data.state,
     w = wings[s.wing];
+  if (!w || s.completed.some(index => index >= wings.length) || new Set(s.completed).size !== s.completed.length)
+    throw new Error("Invalid wing");
+  if (w.eraPuzzle && !canEnterWing(s, s.wing, wings)) throw new Error("Veranda is locked");
+  if (!w.eraPuzzle && (s.eraWork.crank !== "resting" || s.eraWork.bracket !== "resting" || s.eraWork.readRegister))
+    throw new Error("Unrelated repair record");
   const limit = w.mode==="memories"?5:
     w.mode === "cycle2" || w.mode === "dual2x2"
       ? 1
@@ -172,7 +191,7 @@ export function loadSave(input: unknown, wings: Wing[]) {
         : 4;
   if (s.sheet.b0 > limit || (w.mode !== "dual2x2" && s.sheet.b1 !== 0))
     throw new Error("Invalid paper");
-  if (solids(w, s.sheet).some((r) => overlaps(s.pos, r, WORLD.radius)))
+  if (solids(w, s.sheet, s.eraWork).some((r) => overlaps(s.pos, r, WORLD.radius)))
     throw new Error("Invalid position");
   if (
     s.notes.some((id) => !w.memories.some((m) => m.id === id)) ||
@@ -194,7 +213,7 @@ export function pathTo(s: State, w: Wing, target: Point): Point[] {
   });
   const a = cell(s.pos),
     b = cell(target);
-  const walls = solids(w, s.sheet);
+  const walls = solids(w, s.sheet, s.eraWork);
   const offsets = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]] as const;
   function waypoint(x: number, y: number): Point {
     const center = { x: x * step + 10, y: y * step + 10 };
@@ -214,6 +233,7 @@ export function pathTo(s: State, w: Wing, target: Point): Point[] {
   const preserve =
     (Math.hypot(target.x - w.goal.x, target.y - w.goal.y) < 35 &&
       sheetKey(s.sheet) === w.goalSheet) ||
+    eraPuzzleScene(s, w).objects.some((item) => Math.hypot(target.x - item.x, target.y - item.y) < 35) ||
     w.memories.some(
       (m) =>
         m.sheet === sheetKey(s.sheet) &&

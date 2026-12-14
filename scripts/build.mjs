@@ -21,7 +21,7 @@ for (const [name, file, type] of [
   fonts += `@font-face{font-family:${name};src:url(data:font/${type === "woff2" ? "woff2" : "ttf"};base64,${data.toString("base64")}) format('${type}');font-display:swap;}`;
 }
 const bundle = await build({plugins:[optionalGeneratedAssets],
-  entryPoints: ["src/app.ts"],
+  entryPoints: ["src/SevenfoldCorridor.ts"],
   bundle: true,
   write: false,
   minify: true,
@@ -46,14 +46,15 @@ const notices =
     .join("\n") +
   "\n'Childhood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au\nhttps://creativecommons.org/licenses/by/4.0/\n\nFonts: Noto Serif TC, Cormorant, IBM Plex Mono — SIL OFL 1.1.\n" +
   fontNotices;
+const embeddedNotices = notices.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").replaceAll("-->", "-- >");
 const html = (await fs.readFile("src/shell.html", "utf8"))
   .replace("<!-- APP_STYLE -->", () => "<style>" + css + "</style>")
   .replace("<!-- APP_SCRIPT -->", () => "<script>" + js + "</script>")
   .replace(
     "</head>",
-    () => "<!--\n" + notices.replaceAll("-->", "-- >") + "-->\n</head>",
+    () => "<!--\n" + embeddedNotices + "-->\n</head>",
   );
-await fs.writeFile("sevenfold_corridor.html", html);
+await fs.writeFile("SevenfoldCorridor.html", html);
 await fs.writeFile("dist/index.html", html);
 await fs.writeFile("THIRD_PARTY_NOTICES.txt", notices);
 await fs.writeFile("dist/THIRD_PARTY_NOTICES.txt", notices);
@@ -77,4 +78,7 @@ console.log(
 );
 
 // The identical, fully embedded file is available from the public download link.
-await fs.copyFile('sevenfold_corridor.html','dist/sevenfold_corridor.html');
+await fs.copyFile('SevenfoldCorridor.html','dist/SevenfoldCorridor.html');
+// Last release's standalone artifact is superseded; its URL redirects at the edge.
+await fs.rm("dist/sevenfold_corridor.html", { force: true });
+await fs.copyFile("public/_redirects", "dist/_redirects");

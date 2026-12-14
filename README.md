@@ -4,7 +4,7 @@
 
 ## 開啟
 
-直接雙擊 `sevenfold_corridor.html`，用 Chrome、Edge、Firefox 或 Safari 開啟。圖片、字型與音訊全部內嵌，可斷網遊玩。這是瀏覽器遊戲，尚未封裝成 Steam／桌面安裝程式。
+直接雙擊 `SevenfoldCorridor.html`，用 Chrome、Edge、Firefox 或 Safari 開啟。圖片、字型與音訊全部內嵌，可斷網遊玩。這是瀏覽器遊戲，尚未封裝成 Steam／桌面安裝程式。
 
 若要本機預覽網站：
 
@@ -24,6 +24,8 @@ node scripts/preview.mjs
 4. **海風長廊**：逐次走回 1949 年創館清晨；讀齊五個年代的便箋，帶名牌到露臺。
 
 5. **井與鐘的客房**：井與鐘的繞行順序開啟不同客房，帶齊母親與孩子的兩封信回到起始紙頁。
+
+**測繪補頁 · 東廊的排水閘**　完成第一幕後，從「圖框」開啟「測繪目錄」。在新舊兩張圖之間搬運零件，修復排水閘與告示架。回到新圖，可走過先前被水和倒架堵住的木廊。拆下零件即可重做。原五幕仍循原順序前進。
 
 按住 Tab 看上一張年代紙頁；手機點「疊影」。圖框可展開，點地步跡沿實際可通行走廊規劃。收音機、雨鞋、風鈴與窗簾可走近輕觸。
 
@@ -47,7 +49,7 @@ node scripts/preview.mjs
 4. 部署後測試主網址、手機、語言切換、存檔與音訊；保留 `THIRD_PARTY_NOTICES.txt` 及 `licenses/`。
 5. 若拍遊戲影片，描述欄保留 Scott Buckley 配樂署名與 CC BY 4.0 連結。
 
-目前沒有設定 SevenfoldCorridor 專屬遠端，也沒有替你建立或發布公開網站。
+現有公開版使用下方的 Cloudflare Workers 設定。 [線上遊玩](https://sevenfold-corridor.youxunzhangjim.workers.dev/)
 
 ## 維護與驗證
 
@@ -58,7 +60,7 @@ npm run build
 node scripts/verify_all.mjs
 ```
 
-原始零散 HTML 與規格保存在 `archive/`；以 `src/` 為唯一維護來源。`MASTER_SPEC.md` 保留原規格；其中第五／六幕、手繪疊圖與幾何附錄仍是後續設計，不能當成已實作。四幕內容已建置；**30 分鐘首次遊玩目標仍需要真人測試，不能由自動通關時間證明，也未宣稱達到 Steam 商業版內容量**。
+程式入口為 `src/SevenfoldCorridor.ts`。可玩內容包含五幅主線與東廊補頁；`MASTER_SPEC.md` 保留早期設計，現行操作以本頁與遊戲內說明為準。初次遊玩時長仍待真人測試。
 
 完整程式結構見 `AGENTS.md`。目前不在原八款產品的 Graphify 註冊清單中。
 

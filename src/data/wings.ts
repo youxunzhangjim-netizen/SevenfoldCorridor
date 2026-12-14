@@ -277,8 +277,8 @@ export const WINGS: Wing[] = [
       "PLATE III · Two missed appointments",
     ],
     intro: [
-      "西井記得年份，東鐘記得天氣。雨傘間的銅片只在新年的雨裡出現；館長的櫃子，留在舊年的雨中。",
-      "The west well remembers years. The east clock remembers weather. The umbrella alcove reveals its brass plate in the later rainy year; the manager’s cabinet waits in the earlier rain.",
+      "窗邊晾著兩張雨天拍的照片。傘架下有塊銅片，館長在另一張照片裡扶著櫃門。兩張照片隔了二十年。",
+      "Two wet-weather photographs are drying by the window. One catches brass under the umbrella rack. In the other, the manager rests a hand on his cabinet. They were taken twenty years apart.",
     ],
     mode: "dual2x2",
     branches: [
@@ -324,8 +324,8 @@ export const WINGS: Wing[] = [
         "hall-note",
         ["兩張照片", "Two photographs"],
         [
-          "先繞東鐘，讓雨落在一九九九年。取到銅片後，只繞西井。兩張紙頁各自翻動，另一張會留在原處。",
-          "First circle the east clock to bring rain to 1999. Take the brass plate, then circle only the west well. Each paper turns independently.",
+          "傘架那張背面寫著一九九九。館長那張沒有日期，只看得見窗上的雨痕，和櫃鎖上四道磨亮的凹口。",
+          "1999 is written on the back of the umbrella photograph. The one of the manager is undated. In it, rain streaks the window and four notches in the lock have worn bright.",
         ],
         480,
         200,
@@ -375,8 +375,8 @@ export const WINGS: Wing[] = [
     goalName: ["北門", "North door"],
     hints: [
       [
-        "西井改變年份；東鐘改變晴雨。看看右下角的四張紙頁。",
-        "The west well changes the year; the east clock changes the weather. Watch the four papers.",
+        "繞西井時年份會變，繞東鐘時只有晴雨會變。圖框裡可以核對目前的紙頁。",
+        "The west well changes the year. The east clock changes only the weather. Check the active sheet in the field panel.",
       ],
       [
         "只繞東鐘：一九九九年雨天，左下取銅片。再只繞西井：一九七九年雨天，右下開櫃。",
@@ -518,5 +518,40 @@ export const WINGS: Wing[] = [
     memories:[memo('mother-letter',['給母親的信','A letter for Mother'],['「井水還很涼。我把燈留著，你晚一點回來也找得到。」','“The well water is still cold. I left the lamp on. You can find us even if you arrive late.”'],205,160,'5:0','mother-letter'),memo('child-letter',['給孩子的信','A letter for the child'],['「鐘停過一次。那天你沒有趕上船，我卻多留了一雙雨鞋。」','“The clock stopped once. You missed the ferry that day. I kept another pair of boots.”'],755,160,'1:0','child-letter')],
     goal:{x:864,y:310},goalSheet:'0:0',goalItems:['mother-letter','child-letter'],goalNotes:[],goalName:['同一扇窗','The same window'],
     hints:[['從井左側起步，先繞井，再繞鐘；按住 Tab 看上一頁。','Start left of the well. Circle it, then the clock. Hold Tab to see the previous page.'],['母親在井後鐘前的路上；孩子等在鐘後井前。反向繞行可退回。','Mother waits on the well-then-clock route; the child on clock-then-well. Reverse your loops to return.'],['帶齊兩封信，沿原路反向繞回一九九九年，走到右側窗邊。','Collect both letters, retrace your loops to 1999, then visit the right-hand window.']]
+  }),
+  mk({
+    id: "veranda",
+    title: ["東廊的排水閘", "The east veranda drain"],
+    subtitle: ["測繪補頁・候船的地方", "SIDE DRAWING · Where we waited for the boat"],
+    intro: [
+      "東廊的木板泡在水裡，南端倒著一座告示架。先看看門外的掛勾。井邊那條路，還能帶你回到木廊乾爽的時候。",
+      "Water sits on the east veranda, and a notice shelf has fallen across its south end. Look by the hook outside the door. The courtyard path still leads back to a time when the boards were dry.",
+    ],
+    mode: "cycle2",
+    branches: [branch("well", ["古井", "Old well"])],
+    rooms: [
+      room("office", ["旅館帳房", "Inn office"], 110, 100, false, all, ["櫃子裡有一張畫到一半的排水圖。", "An unfinished drainage drawing lies in the cabinet."]),
+      room("window", ["朝海客房", "Seaward room"], 660, 100, false, all, ["開窗就聞得到潮水的鹹味。", "Salt air comes in through the open window."]),
+      room("linen", ["南布草間", "South linen room"], 110, 426, true, all, ["晾乾的布已收進抽屜。", "The dry linen has been put away."]),
+      room("tea", ["茶間", "Tea room"], 660, 426, true, all, ["最早的一班船不等人，店裡會留一壺熱茶。", "The early boat never waits. The inn keeps a pot of tea ready."]),
+    ],
+    memories: [],
+    eraPuzzle: {
+      crank: { x: 946, y: 310 },
+      sluice: { x: 946, y: 210 },
+      shelf: { x: 946, y: 417 },
+      floodedDeck: { x: SEASIDE.deck.x, y: 247, w: SEASIDE.deck.w, h: 13 },
+      fallenShelf: { x: SEASIDE.deck.x, y: 366, w: SEASIDE.deck.w, h: 14 },
+    },
+    goal: { x: 859, y: 310 },
+    goalSheet: "0:0",
+    goalItems: [],
+    goalNotes: [],
+    goalName: ["東廊測繪桌", "Veranda survey desk"],
+    hints: [
+      ["東門外的掛勾有一道亮痕。看看舊木廊，哪裡還留著相同的磨痕。", "Something has worn the hook outside the east door bright. Look for another wear mark on the older veranda."],
+      ["把較新紙頁的銅搖柄裝到舊閘。水退後，沿新圖的北廊查找掉落的鐵件。", "Fit the newer drawing’s crank to the old gate. When the water drains, look for the iron fitting on the newer north veranda."],
+      ["帶鐵托角回舊圖，裝回南端的告示架。再到新圖讀候客簿，把東廊的圖留在桌上。", "Take the iron bracket back to the old shelf at the south end. Read the register on the newer drawing, then leave the veranda survey on the desk."],
+    ],
   }),
 ];

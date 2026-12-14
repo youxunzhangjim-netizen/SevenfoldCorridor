@@ -36,7 +36,21 @@ export interface Memory extends Point {
   needs?: string;
   room?: string;
 }
+export type FixtureLocation = "resting" | "carried" | "installed";
+export interface EraWork {
+  crank: FixtureLocation;
+  bracket: FixtureLocation;
+  readRegister: boolean;
+}
+export interface EraPuzzleLayout {
+  crank: Point;
+  sluice: Point;
+  shelf: Point;
+  floodedDeck: Rect;
+  fallenShelf: Rect;
+}
 export interface Wing {
+  eraPuzzle?: EraPuzzleLayout;
   id: string;
   title: Text;
   subtitle: Text;
@@ -55,6 +69,7 @@ export interface Wing {
   hints: Text[];
 }
 export interface State {
+  eraWork: EraWork;
   wing: number;
   sheet: Sheet;
   pos: Point;

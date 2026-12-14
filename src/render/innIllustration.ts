@@ -1,6 +1,6 @@
-import type { InnWeather } from "../data/innAtmosphere";
-import { WORLD, type Point, type Room } from "../engine/model";
 import { SEASIDE } from "../data/innGrounds";
+import type { InnWeather } from "../data/innAtmosphere";
+import type { Point, Room } from "../engine/model";
 import type { InnDetail } from "../data/innDetails";
 import type { PERIOD_OBJECTS } from "../data/periodObjects";
 
@@ -8,11 +8,7 @@ const ink = "#4c5041";
 const brass = "#aa8555";
 const outline = "#695a42";
 const panes = [177, 456, 713];
-const sky = {
-  clear: ["#f4ddb2", "#b1c5b6", "#799895"],
-  overcast: ["#d7d8cc", "#abc1ba", "#829693"],
-  rain: ["#c0ccc7", "#819e9f", "#5e8185"],
-};
+const windowGlass = { clear: "#b1c5b6", overcast: "#abc1ba", rain: "#819e9f" };
 
 function stroke(c: CanvasRenderingContext2D, points: readonly [number, number][], color: string, width = 1) {
   c.beginPath();
@@ -36,111 +32,6 @@ function box(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
   c.strokeStyle = edge;
   c.lineWidth = .85;
   c.strokeRect(x, y, w, h);
-}
-
-export function coastalView(c: CanvasRenderingContext2D, year: number, weather: InnWeather, time: number) {
-  const { deck, rail, caps, threshold } = SEASIDE;
-  const right = WORLD.w - 3;
-  const mist = weather !== "clear";
-  c.save();
-  c.beginPath();
-  c.rect(deck.x, 66, right - deck.x, 480);
-  c.clip();
-
-  const [upper, haze, water] = sky[weather];
-  const wash = c.createLinearGradient(right - 34, 66, deck.x + 17, 365);
-  wash.addColorStop(0, year < 1960 && !mist ? "#f0cc99" : upper);
-  wash.addColorStop(.49, haze);
-  wash.addColorStop(1, water);
-  c.fillStyle = wash;
-  c.fillRect(deck.x, 66, right - deck.x, 480);
-  const sunY = year < 1960 ? 140 : 113;
-  if (!mist) oval(c, right - 19, sunY, 10, 13, "#f5e7b6");
-  c.fillStyle = weather === "rain" ? "#637569" : "#839181";
-  c.beginPath();
-  c.moveTo(deck.x, 244);
-  c.bezierCurveTo(deck.x + 24, 230, right - 66, 207, right - 46, 226);
-  c.bezierCurveTo(right - 33, 242, right - 23, 207, right, 229);
-  c.lineTo(right, 265);
-  c.lineTo(deck.x, 260);
-  c.closePath();
-  c.fill();
-  c.fillStyle = water;
-  c.fillRect(deck.x, 260, right - deck.x, 286);
-  for (let i = 0; i < 22; i++) {
-    const y = 269 + i * 12 + Math.sin(time * .55 + i) * 2;
-    const x = rail.x + (i * 31) % 53;
-    stroke(c, [[x, y], [x + 12, y - 1], [x + 27, y]], "#e6eee063", .85);
-  }
-
-  // The cliff path is visible below the actual railing. Playable boards stop at the rail.
-  c.fillStyle = weather === "rain" ? "#96998a" : "#b3aa90";
-  c.beginPath();
-  c.moveTo(deck.x, 123);
-  c.lineTo(rail.x + 5, 123);
-  c.quadraticCurveTo(rail.x + 11, 153, rail.x + 15, 179);
-  c.bezierCurveTo(rail.x + 17, 240, rail.x + 12, 279, rail.x + 16, 311);
-  c.bezierCurveTo(rail.x + 25, 389, rail.x + 11, 430, rail.x + 4, 483);
-  c.lineTo(deck.x, 483);
-  c.closePath();
-  c.fill();
-  for (let i = 0; i < 12; i++) {
-    const y = 189 + 21 * i;
-    oval(c, rail.x + 8 + (i % 3) * 2, y, 4 + i % 2, 1.6, i % 2 ? "#8d8b78" : "#c2bda6");
-  }
-  if (weather === "rain") {
-    for (let i = 0; i < 21; i++) {
-      const y = 73 + (i * 61.7 + time * 83) % 468;
-      const x = rail.x + 4 + (i * 11) % (right - rail.x);
-      stroke(c, [[x, y], [x - 4, y + 10]], "#e8eee98a", .8);
-    }
-  } else if (weather === "overcast") {
-    for (let i = 0; i < 5; i++) oval(c, rail.x + i * 9, 105 + i * 7, 20, 2.2, "#e8e9df77");
-  }
-
-  c.fillStyle = "#48483e29";
-  c.fillRect(deck.x + 3, deck.y + 4, deck.w + 10, deck.h + 7);
-  const timber = c.createLinearGradient(deck.x, 0, rail.x, 0);
-  timber.addColorStop(0, weather === "rain" ? "#8f8774" : year < 1970 ? "#a48e6b" : "#b6a286");
-  timber.addColorStop(.64, weather === "rain" ? "#9ba49a" : "#c5b28f");
-  timber.addColorStop(1, weather === "rain" ? "#87938d" : "#aca083");
-  box(c, deck.x, deck.y, deck.w, deck.h, timber, "#625a49");
-  for (let y = deck.y + 12; y < deck.y + deck.h; y += 16) {
-    stroke(c, [[deck.x + 1, y], [rail.x, y]], "#524e3e4a", .9);
-    stroke(c, [[deck.x + 2, y + 1.4], [rail.x - 2, y + 1.4]], "#eee9cb44", .65);
-  }
-  const shadow = c.createLinearGradient(deck.x, 0, deck.x + 39, 0);
-  shadow.addColorStop(0, "#343a2b45");
-  shadow.addColorStop(1, "#343a2b00");
-  c.fillStyle = shadow;
-  c.fillRect(deck.x, deck.y, 39, deck.h);
-  for (const cap of caps) box(c, cap.x, cap.y, cap.w, cap.h, "#665f4d");
-  box(c, rail.x, rail.y, rail.w, rail.h, "#61594a");
-  for (let y = rail.y + 6; y < rail.y + rail.h - 1; y += 32)
-    box(c, rail.x - 1, y - 3, rail.w + 2, 6, "#88785e");
-  box(c, deck.x + 41, deck.y + 19, 25, 35, "#a28c68", "#6a604e");
-  stroke(c, [[deck.x + 45, deck.y + 25], [deck.x + 45, deck.y + 48]], "#d0b994", 1.8);
-  stroke(c, [[deck.x + 61, deck.y + 25], [deck.x + 61, deck.y + 48]], "#d0b994", 1.8);
-
-  box(c, threshold.x, threshold.y, threshold.w + 14, threshold.h, weather === "rain" ? "#9b927a" : "#dbc296", "#786f56");
-  for (const side of [2, threshold.h - 5]) {
-    box(c, threshold.x - 2, threshold.y + side, 13, 4, "#615541");
-  }
-  if (weather === "rain") {
-    const fall = time * 13;
-    for (let i = 0; i < 7; i++) {
-      const x = rail.x - 9 + i % 3 * 3;
-      const y = deck.y + 20 + i * 36;
-      const ripple = 3 + ((fall + i) % 8);
-      stroke(c, [[x, y], [x - 2, y + 8]], "#d8e5db70", .7);
-      c.beginPath();
-      c.ellipse(x - 3, y + 10, ripple, ripple * .3, 0, 0, Math.PI * 2);
-      c.strokeStyle = "#d4e0d94d";
-      c.lineWidth = .65;
-      c.stroke();
-    }
-  }
-  c.restore();
 }
 
 export function windowLight(c: CanvasRenderingContext2D, year: number, weather: InnWeather) {
@@ -192,11 +83,11 @@ export function windowLight(c: CanvasRenderingContext2D, year: number, weather: 
 export function windowFrames(c: CanvasRenderingContext2D, weather: InnWeather) {
   for (const x of panes) {
     box(c, x, 55, 69, 7, "#70644e", "#40483c");
-    box(c, x + 3, 56, 63, 4, sky[weather][1], "#e6dfc4");
+    box(c, x + 3, 56, 63, 4, windowGlass[weather], "#e6dfc4");
     stroke(c, [[x + 34, 55], [x + 34, 63]], "#615840", 2);
   }
   box(c, 901, 172, 7, 88, "#70644e", "#40483c");
-  box(c, 902, 176, 4, 80, sky[weather][1], "#e6dfc4");
+  box(c, 902, 176, 4, 80, windowGlass[weather], "#e6dfc4");
   stroke(c, [[901, 216], [909, 216]], "#615840", 2);
 }
 

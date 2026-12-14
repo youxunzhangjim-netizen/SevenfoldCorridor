@@ -49,7 +49,7 @@ export function furnishings(w: Wing): InnDetail[] {
     ...w.branches
       .filter(branch => branch.kind === "well")
       .map(branch => full("well", { x: branch.x - 21, y: branch.y + 93 })),
-    full("barrel", { x: deck.x + 22, y: deck.y + 38 }),
+    ...(w.eraPuzzle ? [] : [full("barrel", { x: deck.x + 22, y: deck.y + 38 })]),
     full("rail", { x: deck.x + 60, y: deck.y + 135 }),
   ];
 }

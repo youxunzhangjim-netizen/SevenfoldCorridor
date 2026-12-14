@@ -1,7 +1,7 @@
 # Sevenfold Corridor
 
 Canonical folder: `personal_sideproject/Monetize/Games/Sevenfold_Corridor`.
-Edit `src/`, not the generated `sevenfold_corridor.html` or `dist/index.html`.
+Edit `src/`, not the generated `SevenfoldCorridor.html` or `dist/index.html`.
 
 - `src/engine/`: pure strict TypeScript movement, paper changes, door logic, pathfinding and validated saves. No DOM or rendering imports.
 - `src/data/wings.ts`: four authored wings, bilingual dialogue, memories, room geometry and progression requirements.

@@ -5,9 +5,9 @@ import {PERIOD_OBJECTS} from "../data/periodObjects";
 import {atmosphere} from "../data/innAtmosphere";
 import {SEASIDE} from "../data/innGrounds";
 import type {InnDetail} from "../data/innDetails";
-import {coastalView, windowLight, windowFrames, drawRoomFurnishings, drawWellPaving, drawPeriodObject, drawInnDetail, drawCorrespondence, drawSurveyor} from "./innIllustration";
+import { coastalView, SURVEY_PLATE } from "./coastalPlan";
+import {windowLight, windowFrames, drawRoomFurnishings, drawWellPaving, drawPeriodObject, drawInnDetail, drawCorrespondence, drawSurveyor} from "./innIllustration";
 import {
-  WORLD,
   sheetKey,
   tr,
   type State,
@@ -17,6 +17,8 @@ import {
   type Rect,
 } from "../engine/model";
 import { ready } from "../engine/game";
+import { eraPuzzleScene } from "../engine/eraPuzzle";
+import { drawEraPuzzle } from "./eraPuzzleIllustration";
 import woodUrl from "../assets/textures/wood_floor.jpg";
 import tatamiUrl from "../assets/textures/tatami_mat.jpg";
 export class Drafting {
@@ -101,28 +103,28 @@ export class Drafting {
     }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, rect.width, rect.height);
-    const base = Math.min(rect.width / WORLD.w, rect.height / WORLD.h);
+    const base = Math.min(rect.width / SURVEY_PLATE.w, rect.height / SURVEY_PLATE.h);
     this.scale = base * this.zoom;
-    this.ox = (rect.width - WORLD.w * this.scale) / 2;
-    this.oy = (rect.height - WORLD.h * this.scale) / 2;
+    this.ox = (rect.width - SURVEY_PLATE.w * this.scale) / 2;
+    this.oy = (rect.height - SURVEY_PLATE.h * this.scale) / 2;
     if (this.zoom > 1.1) {
       this.ox =
-        WORLD.w * this.scale <= rect.width
-          ? (rect.width - WORLD.w * this.scale) / 2
+        SURVEY_PLATE.w * this.scale <= rect.width
+          ? (rect.width - SURVEY_PLATE.w * this.scale) / 2
           : Math.min(
               0,
               Math.max(
-                rect.width - WORLD.w * this.scale,
+                rect.width - SURVEY_PLATE.w * this.scale,
                 rect.width / 2 - s.pos.x * this.scale,
               ),
             );
       this.oy =
-        WORLD.h * this.scale <= rect.height
-          ? (rect.height - WORLD.h * this.scale) / 2
+        SURVEY_PLATE.h * this.scale <= rect.height
+          ? (rect.height - SURVEY_PLATE.h * this.scale) / 2
           : Math.min(
               0,
               Math.max(
-                rect.height - WORLD.h * this.scale,
+                rect.height - SURVEY_PLATE.h * this.scale,
                 rect.height / 2 - s.pos.y * this.scale,
               ),
             );
@@ -146,11 +148,11 @@ export class Drafting {
       (v, i) => v + (target[i] - v) * (this.reduced ? 1 : 0.035),
     );
     c.fillStyle = `rgb(${this.color.join(",")})`;
-    c.fillRect(0, 0, WORLD.w, WORLD.h);
-    for (let x = 12; x < WORLD.w; x += 16)
-      this.line(x, 10, x, WORLD.h - 11, "#5661520b", 0.5);
-    for (let y = 12; y < WORLD.h; y += 16)
-      this.line(12, y, WORLD.w - 12, y, "#5661520b", 0.5);
+    c.fillRect(0, 0, SURVEY_PLATE.w, SURVEY_PLATE.h);
+    for (let x = 12; x < SURVEY_PLATE.w; x += 16)
+      this.line(x, 10, x, SURVEY_PLATE.h - 11, "#5661520b", 0.5);
+    for (let y = 12; y < SURVEY_PLATE.h; y += 16)
+      this.line(12, y, SURVEY_PLATE.w - 12, y, "#5661520b", 0.5);
     c.fillStyle = year < 1960 ? "#d3bc91"
       : year === 1979 ? "#c6b0a0"
       : rain || weather === "overcast" ? "#c8baa0"
@@ -170,7 +172,7 @@ export class Drafting {
     for (let x = 60; x < 900; x += 25)
       this.line(x, 62, x, 558, "#8c7c6230", 0.6);
     const weatherTime = this.reduced ? 0 : time;
-    coastalView(c, year, weather, weatherTime);
+    coastalView(c, year, weather, weatherTime, this.wood);
     windowLight(c, year, weather);
     for (const [roomIndex, r] of w.rooms.entries()) {
       c.fillStyle = "#c9c8a5";
@@ -244,14 +246,14 @@ export class Drafting {
       if (b.kind === "well") {
         c.fillStyle = "#a5a998";
         c.beginPath();
-        c.ellipse(b.x, 310, 29, 23, 0, 0, Math.PI * 2);
+        c.arc(b.x, 310, 29, 0, Math.PI * 2);
         c.fill();
         c.strokeStyle = "#565f53";
         c.lineWidth = 2;
         c.stroke();
         c.fillStyle = "#3f4c49";
         c.beginPath();
-        c.ellipse(b.x, 308, 19, 14, 0, 0, Math.PI * 2);
+        c.arc(b.x, 310, 21, 0, Math.PI * 2);
         c.fill();
         this.line(b.x - 34, 287, b.x + 34, 287, "#71593e", 6);
         this.line(b.x, 287, b.x, 313, "#b29769", 1.5);
@@ -353,6 +355,7 @@ export class Drafting {
     for (const detail of details) {
       drawInnDetail(c, detail, this.activeProp === detail.id ? time - this.propTime : -1, this.reduced);
     }
+    drawEraPuzzle(c, eraPuzzleScene(s, w));
     let moving = false;
     if (this.lastPosition) {
       const dx = s.pos.x - this.lastPosition.x, dy = s.pos.y - this.lastPosition.y;
@@ -376,6 +379,6 @@ export class Drafting {
         this.line(x, 91, x, 96, "#9a5d3d", 0.5);
       }
     }
-    if(this.graphicsQuality)paperGrain(c);
+    if(this.graphicsQuality)paperGrain(c,SURVEY_PLATE.w,SURVEY_PLATE.h);
   }
 }

@@ -1,4 +1,3 @@
-import { WORLD } from "../engine/model";
 /** Deterministic pigment and ink compositing of the Blender color/normal passes.
  * This is a cached Canvas compositor, not a Freestyle or Grease Pencil export. */
 const pigment = (x:number,y:number) => {const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);};
@@ -27,9 +26,9 @@ export function watercolor(image:HTMLImageElement,normal?:HTMLImageElement|null)
 }
 let grain:HTMLCanvasElement|undefined;
 const patterns=new WeakMap<CanvasRenderingContext2D,CanvasPattern>();
-export function paperGrain(c:CanvasRenderingContext2D){
+export function paperGrain(c:CanvasRenderingContext2D, width:number, height:number){
  if(!grain){grain=document.createElement('canvas');grain.width=grain.height=192;const g=grain.getContext('2d');if(!g)return;g.fillStyle='#faf5e6';g.fillRect(0,0,192,192);
   for(let i=0;i<1100;i++){const x=pigment(i,1)*192,y=pigment(i,2)*192;g.strokeStyle=i%3?'#b8ad8833':'#ffffffaa';g.lineWidth=.3+pigment(i,3)*.45;g.beginPath();g.moveTo(x,y);g.lineTo(x+1+pigment(i,4)*5,y+pigment(i,5)*2-1);g.stroke();}}
  let pattern=patterns.get(c);if(!pattern){pattern=c.createPattern(grain,'repeat')??undefined;if(!pattern)return;patterns.set(c,pattern);}
- c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.32;c.fillStyle=pattern;c.fillRect(0,0,WORLD.w,WORLD.h);c.restore();
+ c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.32;c.fillStyle=pattern;c.fillRect(0,0,width,height);c.restore();
 }

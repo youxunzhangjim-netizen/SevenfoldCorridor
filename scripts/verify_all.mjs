@@ -40,6 +40,7 @@ try {
   run(process.execPath, ["scripts/verify-fonts.mjs"]);
   run(process.execPath, ["scripts/browser-test.mjs"]);
   run(process.execPath, ["scripts/check-achievements.mjs"]);
+  run(process.execPath, ["scripts/check-era-workshop.mjs"]);
   run(process.execPath,["scripts/check-fallback.mjs"]);
   await fs.writeFile(
     "reports/verification.json",

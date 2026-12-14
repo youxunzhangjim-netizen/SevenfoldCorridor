@@ -4,12 +4,14 @@ import {atmosphere} from "./data/innAtmosphere";
 import { furnishings, nearbyClosedDoor, nearbyFurnishing } from "./data/innDetails";
 import { inside, onVeranda } from "./data/innGrounds";
 import { WINGS } from "./data/wings";
+import { carriedEraParts, nearbyEraObject, useEraObject } from "./engine/eraPuzzle";
 import {
   initial,
   move,
   nearest,
   collect,
   complete,
+  canEnterWing,
   enter,
   loadSave,
   pathTo,
@@ -27,6 +29,7 @@ import {
   type Wing,
 } from "./engine/model";
 import { Drafting } from "./render/drafting";
+import { SURVEY_PLATE } from "./render/coastalPlan";
 import { RyokanAudio } from "./audio/ryokan";
 const q = <T extends HTMLElement = HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -234,8 +237,8 @@ function help() {
   el(
     "p",
     t(
-      "① 移動：方向鍵、WASD，或點按想去的地板。手機也有方向按鈕，右下角可縮放。\n② 閱讀：走近朱紅紙條，按 E、空白鍵或「閱讀／開門」。讀過的信會在圖上攤開。也能查門、打水或泡茶。\n③ 紙頁：繞過庭院中央的古井或燈籠，觀察年份改變。順向和反向都能走；院子本身不能穿過。\n④ 開門：找到當前年代可以進入的房間，帶上物件到出口。門上的 × 表示它在這一頁關著。\n⑤ 提示：需要時再按「需要一點提示」，會逐步說得更具體。",
-      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. Letters stay open on the map once you read them. You can check doors, draw water or brew tea with the same action.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
+      "① 移動：方向鍵、WASD，或點按想去的地板。手機也有方向按鈕，右下角可縮放。\n② 閱讀：走近朱紅紙條，按 E、空白鍵或「閱讀／開門」。讀過的信會在圖上攤開。也能查門、打水、泡茶或修理東廊物件。\n③ 紙頁：繞過庭院中央的古井或燈籠，觀察年份改變。順向和反向都能走；院子本身不能穿過。\n④ 開門：找到當前年代可以進入的房間，帶上物件到出口。門上的 × 表示它在這一頁關著。\n⑤ 提示：需要時再按「需要一點提示」，會逐步說得更具體。",
+      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. letters stay open on the map once you read them. You can check doors, draw water, brew tea or repair fittings on the east veranda with the same action.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
     ),
   );
   el(
@@ -303,6 +306,8 @@ function settings() {
       "Music: Childhood by Scott Buckley. Sound begins only after you start playing, and pauses when the tab is hidden or a panel opens.",
     ),
   );
+  const offlineLink = document.querySelector<HTMLAnchorElement>("footer .offline-download");
+  if (offlineLink && location.protocol !== "file:") q("modal-content").append(offlineLink.cloneNode(true));
   const a = actions();
   button(t("重走本幕", "Restart this wing"), restart, a);
   button(
@@ -359,8 +364,9 @@ function chapters() {
   WINGS.forEach((w, i) => {
     const row = el("div", "");
     row.className = "chapter-row";
-    el("span", `${i + 1} / ${tr(w.title, lang)}`, row);
-    const unlocked = i === 0 || state.completed.includes(i - 1);
+    row.dataset.chapter = w.id;
+    el("span", w.eraPuzzle ? t("補頁 · ", "Supplement · ") + tr(w.title, lang) : (i + 1) + " / " + tr(w.title, lang), row);
+    const unlocked = canEnterWing(state, i, WINGS);
     const b = button(
       state.completed.includes(i) ? t("重訪", "Revisit") : t("進入", "Enter"),
       () => {
@@ -374,6 +380,7 @@ function chapters() {
             "Switch wings and save at the new entrance?",
           ),
           () => {
+            q("field-panel").classList.remove("expanded");
             state = enter(state, i, w);
             shownWin = false;
             hints = 0;
@@ -392,11 +399,15 @@ function chapters() {
 }
 function win() {
   shownWin = true;
-  const final = state.wing === WINGS.length - 1;
+  const wing = activeWing();
+  const final = wing.id === "memory";
+  const side = !!wing.eraPuzzle;
+  const archive = final || side;
   title(
     t("測繪完成", "DRAWING COMPLETE"),
     final
       ? t("海一直都在", "The sea has always been here")
+      : side ? t("東廊的圖可以留下了", "The veranda drawing can stay")
       : t("這一幅，可以留下了", "This drawing can stay"),
   );
   terminalView = true;
@@ -406,6 +417,10 @@ function win() {
       ? t(
           "你把兩封信並排放在窗邊。晨光照過母親與孩子住過的客房，海風翻動最後一頁。\n\n旅館會消失，走過這裡的人不會。",
           "You place the two letters side by side. Dawn reaches the rooms where mother and child stayed; a sea breeze turns the final page.\n\nThe inn will be gone. The lives that passed through it remain.",
+        )
+      : side ? t(
+          "你把候客簿留在修好的告示架上。雨水流進石溝，木廊留出一條乾路。趕早船的人還能在這裡坐一坐。",
+          "You leave the register on the restored shelf. Rain runs down the stone channel, leaving the boards dry. There’s still a place to sit while waiting for the early boat.",
         )
       : t(
           "物件回到了它等待的那一天。收好這張圖，下一條走廊仍留著未說完的話。",
@@ -419,14 +434,17 @@ function win() {
       "You may close this page and linger in the scene.",
     ),
   );
+  if (!archive && state.wing === 0 && !state.completed.some(index => WINGS[index].eraPuzzle)) {
+    el("p", t("東廊補頁已放進測繪目錄。", "The east veranda supplement is now in the Survey index."));
+  }
   const a = actions();
   button(t("留下看海", "Stay a little longer"), close, a);
   button(
-    final
+    archive
       ? t("測繪目錄", "Survey index")
       : t("走向下一幕", "Enter the next wing"),
     () => {
-      if (final) {
+      if (archive) {
         chapters();
         return;
       }
@@ -473,6 +491,30 @@ function interact() {
     win();
     return;
   }
+  const w = activeWing();
+  const repair = nearbyEraObject(state, w);
+  if (repair) {
+    const result = useEraObject(state, w, repair.id);
+    if (!result) return;
+    const changed = state !== result.state;
+    state = result.state;
+    if (changed) {
+      save();
+      animateProp(repair.id);
+      if (repair.id === "sluice") audio.object("well");
+      else audio.cue("pickup");
+      refresh();
+    }
+    if (result.note) {
+      title(String(era(w.mode, state.sheet)), tr(repair.label, lang));
+      el("p", tr(result.note, lang));
+      button(t("收好，繼續走", "Close and keep walking"), close, actions(), true);
+    } else {
+      if (!changed) audio.cue("locked");
+      respond(result.response);
+    }
+    return;
+  }
   const prop = periodObject();
   if (prop) {
     earn("prop:" + prop.id);
@@ -485,8 +527,7 @@ function interact() {
     audio.object(prop.id);
     return;
   }
-  const w = activeWing(),
-    m = nearest(state, w);
+  const m = nearest(state, w);
   if (m) {
     if (m.needs && !state.items.includes(m.needs)) {
       title(tr(m.name, lang), t("鎖還沒有打開", "Still locked"));
@@ -532,9 +573,12 @@ function interact() {
         t("還有一件事沒完成", "Something still waits"),
       );
       const correctPage = sheetKey(state.sheet) === w.goalSheet;
-      el("p", correctPage
-        ? t("這一頁還有未歸位的物件或未讀的便箋。", "A keepsake or a note is still missing on this page.")
-        : t("門牌上的日期和這張圖對不上。", "The date on the doorplate belongs to another page."));
+      const repair = w.eraPuzzle && correctPage;
+      el("p", repair
+        ? t("先讓東廊的水退去、把告示架固定好，並讀完架上的候客簿。", "Clear the water, secure the notice shelf and read the register before filing this drawing.")
+        : correctPage
+          ? t("這一頁還有未歸位的物件或未讀的便箋。", "A keepsake or a note is still missing on this page.")
+          : t("門牌上的日期和這張圖對不上。", "The date on the doorplate belongs to another page."));
 
       if (w.goalNotes.length)
         el(
@@ -666,18 +710,21 @@ function refresh() {
   canvas.dataset.weather = weather;
   text("objective", tr(w.intro, lang));
   text("hint-text", night?tr(NIGHT_CLUE,lang):hints ? tr(w.hints[Math.min(hints - 1, 2)], lang) : "");
-  const names = w.memories.filter(
-    (m) => m.item && state.items.includes(m.item),
-  );
+  const names = w.memories
+    .filter(m => m.item && state.items.includes(m.item))
+    .map(m => m.name);
+  names.push(...carriedEraParts(state, w));
   text(
     "items",
-    names.length
-      ? names.map((m) => tr(m.name, lang)).join(" / ")
+    names.length ? names.map(name => tr(name, lang)).join(" / ")
       : t("口袋裡還沒有物件。", "Your pockets are empty."),
   );
+  const surveyed = state.completed.filter(index => !WINGS[index].eraPuzzle).length;
   text(
     "progress",
-    `${state.completed.length} / ${WINGS.length} · ${t("已完成", "surveyed")}`,
+    w.eraPuzzle
+      ? state.finished ? t("補頁已歸檔", "Supplement filed") : t("東廊補頁", "Veranda supplement")
+      : surveyed + " / " + WINGS.filter(wing => !wing.eraPuzzle).length + " · " + t("已完成", "surveyed"),
   );
   text(
     "touch-tip",
@@ -689,8 +736,8 @@ function refresh() {
   canvas.setAttribute(
     "aria-label",
     t(
-      "旅館平面圖。方向鍵移動，E 閱讀或開門。",
-      "Inn floorplan. Arrow keys to move; E to read or open.",
+      "旅館平面圖。方向鍵移動，E 與附近的信件、門和物件互動。",
+      "Inn floorplan. Arrow keys to move; E to interact with nearby notes, doors and objects.",
     ),
   );
   q("home").setAttribute("aria-label", t("遊戲說明", "Game guide"));
@@ -724,6 +771,7 @@ function refresh() {
 }
 function updateNearby() {
   const w = activeWing();
+  const repair = nearbyEraObject(state, w);
   const prop = periodObject();
   const letter = nearest(state, w);
   const exit = Math.hypot(state.pos.x - w.goal.x, state.pos.y - w.goal.y) < 43;
@@ -731,6 +779,7 @@ function updateNearby() {
   const furnishing = nearbyFurnishing(state, propsByWing[state.wing]);
   const button = q<HTMLButtonElement>("interact");
   const action = state.finished ? t("完成頁", "Completion")
+    : repair ? tr(repair.action, lang)
     : prop ? t("輕觸", "Touch")
     : letter ? t("閱讀", "Read")
     : exit ? t("開門", "Open")
@@ -738,6 +787,7 @@ function updateNearby() {
     : furnishing ? tr(furnishing.action, lang)
     : t("互動", "Interact");
   const label = state.finished ? t("這一幕已完成，可以繼續停留。", "This wing is complete. You may linger.")
+    : repair ? tr(repair.label, lang)
     : prop ? tr(prop.name, lang)
     : letter ? tr(letter.name, lang)
     : exit ? tr(w.goalName, lang)
@@ -750,10 +800,19 @@ function updateNearby() {
     && reply.expires >= last && Math.hypot(reply.at.x - state.pos.x, reply.at.y - state.pos.y) < 26;
   text("nearby", keepReply ? tr(reply.words, lang) : label);
   text("interact", state.finished ? action : action + " · E");
-  button.disabled = !state.finished && !prop && !letter && !exit && !door && !furnishing;
+  button.disabled = !state.finished && !repair && !prop && !letter && !exit && !door && !furnishing;
   canvas.dataset.position = `${state.pos.x.toFixed(2)},${state.pos.y.toFixed(2)}`;
   canvas.dataset.sheet = sheetKey(state.sheet);
   canvas.dataset.wing = String(state.wing);
+  if (w.eraPuzzle) {
+    canvas.dataset.repairCrank = state.eraWork.crank;
+    canvas.dataset.repairBracket = state.eraWork.bracket;
+    canvas.dataset.repairRegister = String(state.eraWork.readRegister);
+  } else {
+    delete canvas.dataset.repairCrank;
+    delete canvas.dataset.repairBracket;
+    delete canvas.dataset.repairRegister;
+  }
 }
 const audio = new RyokanAudio((message) => {
   console.warn("Audio", message);
@@ -840,7 +899,7 @@ function frame(time: number) {
 try {
   restore();restoreAchievements();
   render = new Drafting(canvas);
-  canvas.dataset.world = `${WORLD.w},${WORLD.h}`;
+  canvas.dataset.world = `${SURVEY_PLATE.w},${SURVEY_PLATE.h}`;
   render.zoom = innerWidth < 640 ? 2.5 : 1;
   audio.enabled = sound;
   audio.music = music;
