@@ -114,6 +114,8 @@ function restore() {
   }
 }
 function empty() {
+  entryView = null;
+  terminalView = false;
   body.replaceChildren();
   route = [];
   destination = null;
@@ -150,7 +152,7 @@ function button(
   return b;
 }
 function close() {
-  if(entryReturn){entryReturn=false;intro();return;}
+  if (entryReturn) { intro(entryReturn === "pause"); return; }
   modal.close();
   void audio.resume();
   canvas.focus({ preventScroll: true });
@@ -160,26 +162,67 @@ function actions() {
   a.className = "dialog-actions";
   return a;
 }
-let hasEntered=false,entryReturn=false;
-function intro() {
+type EntryView = "opening" | "pause";
+let hasEntered = false;
+let entryView: EntryView | null = null;
+let terminalView = false;
+let entryReturn: EntryView | null = null;
+function intro(paused = false) {
   const w = activeWing();
-  title(tr(w.subtitle, lang), tr(w.title, lang));
-  el("p", tr(w.intro, lang));
-  if (startMessage) el("p", startMessage);
-  el(
-    "p",
-    t(
-      "圖上拿著手帳的人就是你。用方向鍵、WASD 或點按地板移動；走近朱紅紙條或門，按 E 或空白鍵互動。",
-      "You are the surveyor carrying a notebook. Move with the arrow keys, WASD or a tap on the floor. Approach a red-edged note or door, then press E or Space.",
-    ),
-  );
-  const a=actions();a.classList.add('entry-actions');
-  const resume=()=>{hasEntered=true;entryReturn=false;close();void audio.unlock();};
-  if(saved||hasEntered||night)button(t('繼續遊戲','Continue'),resume,a,true).id='entryContinue';
-  button(t('新遊戲','New game'),()=>{if(saved||hasEntered)confirm(t('重新走進第一天的旅館？已取得的成就會保留。','Begin the first day again? Earned achievements will stay.'),()=>{night=null;campaign=null;state=initial();hints=0;shownWin=false;onionHeld=false;save();refresh();resume();},t('新遊戲','New game'));else resume();},a,!saved&&!hasEntered).id='entryNew';
-  button(t('設定','Settings'),()=>{entryReturn=true;settings();},a).id='entrySettings';
-  button(t('成就','Achievements'),()=>{entryReturn=true;title('',t('成就','Achievements'));achievementRows();button(t('返回','Back'),close,actions());},a).id='entryAchievements';
-
+  const view = paused ? "pause" : "opening";
+  title(paused ? "" : tr(w.subtitle, lang), paused ? t("暫停", "Paused") : tr(w.title, lang));
+  entryView = view;
+  entryReturn = null;
+  if (!paused) {
+    el("p", tr(w.intro, lang));
+    if (startMessage) el("p", startMessage);
+    el(
+      "p",
+      t(
+        "圖上拿著手帳的人就是你。用方向鍵、WASD 或點按地板移動；走近朱紅紙條或門，按 E 或空白鍵互動。",
+        "You are the surveyor carrying a notebook. Move with the arrow keys, WASD or a tap on the floor. Approach a red-edged note or door, then press E or Space.",
+      ),
+    );
+  }
+  const a = actions();
+  a.classList.add("entry-actions");
+  const resume = () => {
+    hasEntered = true;
+    entryView = null;
+    entryReturn = null;
+    close();
+    void audio.unlock();
+  };
+  if (saved || hasEntered || night) {
+    const buttonToResume = button(t("繼續遊戲", "Continue"), resume, a, true);
+    buttonToResume.id = "entryContinue";
+    if (paused) {
+      buttonToResume.setAttribute("aria-keyshortcuts", "Escape");
+      buttonToResume.focus();
+    }
+  }
+  button(t("新遊戲", "New game"), () => {
+    if (!saved && !hasEntered) { resume(); return; }
+    entryReturn = view;
+    confirm(t("重新走進第一天的旅館？已取得的成就會保留。", "Begin the first day again? Earned achievements will stay."), () => {
+      night = null;
+      campaign = null;
+      state = initial();
+      hints = 0;
+      shownWin = false;
+      onionHeld = false;
+      save();
+      refresh();
+      resume();
+    }, t("新遊戲", "New game"));
+  }, a, !saved && !hasEntered).id = "entryNew";
+  button(t("設定", "Settings"), () => { entryReturn = view; settings(); }, a).id = "entrySettings";
+  button(t("成就", "Achievements"), () => {
+    entryReturn = view;
+    title("", t("成就", "Achievements"));
+    achievementRows();
+    button(t("返回", "Back"), close, actions());
+  }, a).id = "entryAchievements";
 }
 function help() {
   title(
@@ -196,8 +239,8 @@ function help() {
   el(
     "p",
     t(
-      "R：重走本幕　M：靜音　Esc：關閉手帳\n開啟手帳、切換分頁或離開畫面時會暫停。進度只保存在這台裝置的此瀏覽器；沒有帳號、雲端上傳或追蹤。",
-      "R: restart this wing · M: mute · Esc: close notes\nThe game pauses while a panel is open or the tab is hidden. Progress stays in this browser on this device. No account, cloud uploads or tracking.",
+      "R：重走本幕　M：靜音　Esc：暫停、繼續或關閉手帳\n開啟手帳、切換分頁或離開畫面時會暫停。進度只保存在這台裝置的此瀏覽器；沒有帳號、雲端上傳或追蹤。",
+      "R: restart this wing · M: mute · Esc: pause, resume or close notes\nThe game pauses while a panel is open or the tab is hidden. Progress stays in this browser on this device. No account, cloud uploads or tracking.",
     ),
   );
   achievementRows();
@@ -354,6 +397,7 @@ function win() {
       ? t("海一直都在", "The sea has always been here")
       : t("這一幅，可以留下了", "This drawing can stay"),
   );
+  terminalView = true;
   el(
     "p",
     final
@@ -801,7 +845,7 @@ try {
   refresh();
   q("home").addEventListener("click", (e) => {
     e.preventDefault();
-    intro();
+    intro(hasEntered && !state.finished);
   });
   q("help").onclick = help;
   q('blueprint').onclick=()=>{if(night)return;onionHeld=!onionHeld;q('blueprint').setAttribute('aria-pressed',String(onionHeld));};
@@ -827,7 +871,13 @@ try {
   q("zoom-out").onclick = () => {
     render.zoom = Math.max(1, render.zoom - 0.25);
   };
-  modal.addEventListener("cancel",e=>{if(entryReturn){e.preventDefault();close();}});
+  function escapePanel() {
+    if (entryReturn || entryView === "pause" || (!entryView && !terminalView)) close();
+  }
+  modal.addEventListener("cancel", e => {
+    e.preventDefault();
+    escapePanel();
+  });
   modal.addEventListener("close", () => {
     keys.clear();
     pointerDirection = null;
@@ -835,6 +885,13 @@ try {
     canvas.focus({ preventScroll: true });
   });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (modal.open) escapePanel();
+      else if (hasEntered && !state.finished) intro(true);
+      return;
+    }
     if (modal.open) return;
     if (
       ["INPUT", "TEXTAREA", "SELECT"].includes(

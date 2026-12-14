@@ -83,11 +83,24 @@ async function finish(x, y) {
 try {
   await page.goto("http://127.0.0.1:4179");
   await page.evaluate(() => document.fonts.ready);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#entryNew").isVisible(), true);
   await page.locator("#modal-content .primary").click();
   await page.waitForTimeout(300);
   await page.clock.install();
   await tick(50);
   const initial = await pos();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#entryContinue").isVisible(), true);
+  await page.keyboard.down("ArrowUp");
+  await tick(400);
+  await page.keyboard.up("ArrowUp");
+  assert.deepEqual(await pos(), initial);
+  await page.locator("#entrySettings").click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#entryContinue").isVisible(), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#modal").isVisible(), false);
   await page.keyboard.down("ArrowUp");
   await tick(300);
   await page.keyboard.up("ArrowUp");
