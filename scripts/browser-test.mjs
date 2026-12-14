@@ -100,8 +100,8 @@ try {
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#entryContinue").isVisible(), true);
   await page.keyboard.press("Escape");
-  assert.equal(await page.locator("#modal").isVisible(), false);
   await page.keyboard.down("ArrowUp");
+  assert.equal(await page.locator("#modal").isVisible(), false);
   await tick(300);
   await page.keyboard.up("ArrowUp");
   assert.ok((await pos())[1] < initial[1] - 20);
@@ -200,11 +200,10 @@ try {
   await tick(200);
   assert.ok(await page.evaluate(() => window.__audio.every((a) => a.paused)));
   await page.locator("#modal .close").click();
-  await tick(500);
-  assert.ok(
-    await page.evaluate(() =>
-      window.__audio.slice(0, 4).some((a) => !a.paused),
-    ),
+  await page.waitForFunction(
+    () => window.__audio.slice(0, 4).some((a) => !a.paused),
+    null,
+    { polling: 50, timeout: 8000 },
   );
   await page.keyboard.press("m");
   await tick(200);

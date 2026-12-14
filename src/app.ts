@@ -153,6 +153,8 @@ function button(
 }
 function close() {
   if (entryReturn) { intro(entryReturn === "pause"); return; }
+  keys.clear();
+  pointerDirection = null;
   modal.close();
   void audio.resume();
   canvas.focus({ preventScroll: true });
@@ -879,10 +881,7 @@ try {
     escapePanel();
   });
   modal.addEventListener("close", () => {
-    keys.clear();
-    pointerDirection = null;
-    void audio.resume();
-    canvas.focus({ preventScroll: true });
+    if (!modal.open && !document.hidden && focused) void audio.resume();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
