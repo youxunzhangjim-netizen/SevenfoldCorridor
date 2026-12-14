@@ -33,10 +33,11 @@ const pos = async () =>
 const sheet = async () => page.locator("#map").getAttribute("data-sheet");
 async function go(x, y) {
   const box = await page.locator("#map").boundingBox(),
-    scale = Math.min(box.width / 960, box.height / 620);
+    size = (await page.locator("#map").getAttribute("data-world")).split(",").map(Number),
+    scale = Math.min(box.width / size[0], box.height / size[1]);
   await page.mouse.click(
-    box.x + (box.width - 960 * scale) / 2 + x * scale,
-    box.y + (box.height - 620 * scale) / 2 + y * scale,
+    box.x + (box.width - size[0] * scale) / 2 + x * scale,
+    box.y + (box.height - size[1] * scale) / 2 + y * scale,
   );
   let previous = await pos();
   for (let i = 0; i < 24; i++) {

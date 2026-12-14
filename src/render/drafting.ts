@@ -3,7 +3,9 @@ import {paperGrain} from './watercolor';
 import {onionSkin} from "./onionSkinOverlay";
 import {PERIOD_OBJECTS} from "../data/periodObjects";
 import {atmosphere} from "../data/innAtmosphere";
-import {coastalView, windowLight, windowFrames, drawRoomFurnishings, drawPeriodObject, drawCorrespondence, drawSurveyor} from "./innIllustration";
+import {SEASIDE} from "../data/innGrounds";
+import type {InnDetail} from "../data/innDetails";
+import {coastalView, windowLight, windowFrames, drawRoomFurnishings, drawWellPaving, drawPeriodObject, drawInnDetail, drawCorrespondence, drawSurveyor} from "./innIllustration";
 import {
   WORLD,
   sheetKey,
@@ -84,6 +86,7 @@ export class Drafting {
     lang: Lang,
     time: number,
     path: { x: number; y: number }[],
+    details: readonly InnDetail[],
     overlay = false,
   ) {
     const c = this.ctx,
@@ -143,18 +146,15 @@ export class Drafting {
       (v, i) => v + (target[i] - v) * (this.reduced ? 1 : 0.035),
     );
     c.fillStyle = `rgb(${this.color.join(",")})`;
-    c.fillRect(0, 0, 960, 620);
-    for (let x = 12; x < 960; x += 16)
-      this.line(x, 10, x, 609, "#5661520b", 0.5);
-    for (let y = 12; y < 620; y += 16)
-      this.line(12, y, 948, y, "#5661520b", 0.5);
-    c.fillStyle = rain
-      ? "#b9c0b2"
-      : year === 1979
-        ? "#c6b0a0"
-        : year === 1949
-          ? "#d3d8bb"
-          : "#d9c5a5";
+    c.fillRect(0, 0, WORLD.w, WORLD.h);
+    for (let x = 12; x < WORLD.w; x += 16)
+      this.line(x, 10, x, WORLD.h - 11, "#5661520b", 0.5);
+    for (let y = 12; y < WORLD.h; y += 16)
+      this.line(12, y, WORLD.w - 12, y, "#5661520b", 0.5);
+    c.fillStyle = year < 1960 ? "#d3bc91"
+      : year === 1979 ? "#c6b0a0"
+      : rain || weather === "overcast" ? "#c8baa0"
+      : "#d9c5a5";
     c.fillRect(60, 62, 840, 496);
     if (this.wood.complete && this.wood.naturalWidth) {
       c.save();
@@ -171,7 +171,7 @@ export class Drafting {
       this.line(x, 62, x, 558, "#8c7c6230", 0.6);
     const weatherTime = this.reduced ? 0 : time;
     coastalView(c, year, weather, weatherTime);
-    windowLight(c, weather, weatherTime);
+    windowLight(c, year, weather);
     for (const [roomIndex, r] of w.rooms.entries()) {
       c.fillStyle = "#c9c8a5";
       c.fillRect(r.x, r.y, r.w, r.h);
@@ -216,23 +216,27 @@ export class Drafting {
     }
     for (const b of w.branches) {
       const x = b.x - 45;
-      c.fillStyle = "#e5e1d5";
-      c.fillRect(x, 238, 90, 144);
-      c.save();
-      c.beginPath();
-      c.rect(x, 238, 90, 144);
-      c.clip();
-      for (let j = 0; j < 12; j++) {
-        c.strokeStyle = "#969b8b50";
-        c.lineWidth = 0.7;
+      if (b.kind === "well") {
+        drawWellPaving(c, x, 238, weather);
+      } else {
+        c.fillStyle = "#e5e1d5";
+        c.fillRect(x, 238, 90, 144);
+        c.save();
         c.beginPath();
-        c.ellipse(b.x, 310, 10 + j * 5, 14 + j * 7, 0, 0, Math.PI * 2);
-        c.stroke();
+        c.rect(x, 238, 90, 144);
+        c.clip();
+        for (let j = 0; j < 12; j++) {
+          c.strokeStyle = "#969b8b50";
+          c.lineWidth = 0.7;
+          c.beginPath();
+          c.ellipse(b.x, 310, 10 + j * 5, 14 + j * 7, 0, 0, Math.PI * 2);
+          c.stroke();
+        }
+        c.restore();
+        c.strokeStyle = "#606855";
+        c.lineWidth = 2;
+        c.strokeRect(x, 238, 90, 144);
       }
-      c.restore();
-      c.strokeStyle = "#606855";
-      c.lineWidth = 2;
-      c.strokeRect(x, 238, 90, 144);
       c.setLineDash([3, 6]);
       this.line(b.x, 383, b.x, 557, "#81776155", 0.65);
       c.setLineDash([]);
@@ -290,7 +294,8 @@ export class Drafting {
     }
     c.fillStyle = "#343c37";
     for (const wall of w.walls) {
-      if (w.branches.some((b) => wall.x === b.x - 45 && wall.y === 238))
+      if (wall === SEASIDE.rail || SEASIDE.caps.some(cap => cap === wall)
+        || w.branches.some((b) => wall.x === b.x - 45 && wall.y === 238))
         continue;
       c.fillRect(wall.x, wall.y, wall.w, wall.h);
       c.fillStyle = "#fcf7ea";
@@ -316,18 +321,19 @@ export class Drafting {
     for (const m of w.memories.filter((m) => m.sheet === sheetKey(s.sheet))) {
       drawCorrespondence(c, m, s.notes.includes(m.id), Boolean(m.item));
     }
-    c.strokeStyle = ready(s, w) ? "#a64531" : "#687467";
-    c.lineWidth = 2;
-    c.strokeRect(w.goal.x - 17, w.goal.y - 20, 34, 36);
-    this.line(
-      w.goal.x,
-      w.goal.y - 13,
-      w.goal.x,
-      w.goal.y + 10,
-      c.strokeStyle,
-      1,
-    );
-    this.text(tr(w.goalName, lang), w.goal.x, w.goal.y + 37, 13);
+    const goalInk = ready(s, w) ? "#a64531" : "#687467";
+    if (w.goal.x > 800) {
+      // The survey mark leads to the actual sill instead of depicting a second door.
+      this.line(886, w.goal.y - 12, 886, w.goal.y + 12, goalInk, 1.4);
+      this.line(894, w.goal.y - 18, 894, w.goal.y + 18, goalInk, 1.9);
+      this.text(tr(w.goalName, lang), w.goal.x - 7, w.goal.y + 34, 13);
+    } else {
+      c.strokeStyle = goalInk;
+      c.lineWidth = 2;
+      c.strokeRect(w.goal.x - 17, w.goal.y - 20, 34, 36);
+      this.line(w.goal.x, w.goal.y - 13, w.goal.x, w.goal.y + 10, goalInk, 1);
+      this.text(tr(w.goalName, lang), w.goal.x, w.goal.y + 37, 13);
+    }
     if (path.length) {
       c.setLineDash([2, 5]);
       c.strokeStyle = "#a7483b88";
@@ -343,6 +349,9 @@ export class Drafting {
       const active = this.activeProp === prop.id && time - this.propTime < 2;
       const sway = active && !this.reduced ? Math.sin((time-this.propTime)*12)*4 : 0;
       drawPeriodObject(c, prop.id, prop.x, prop.y, sway);
+    }
+    for (const detail of details) {
+      drawInnDetail(c, detail, this.activeProp === detail.id ? time - this.propTime : -1, this.reduced);
     }
     let moving = false;
     if (this.lastPosition) {

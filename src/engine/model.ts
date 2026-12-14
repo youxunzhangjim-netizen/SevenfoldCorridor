@@ -67,7 +67,7 @@ export interface State {
   finished: boolean;
 }
 export const WORLD = {
-  w: 960,
+  w: 1040,
   h: 620,
   radius: 10,
   speed: 124,

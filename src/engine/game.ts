@@ -185,8 +185,8 @@ export function loadSave(input: unknown, wings: Wing[]) {
 /** A local walkway route. Doors are replanned after each paper turn; no teleporting. */
 export function pathTo(s: State, w: Wing, target: Point): Point[] {
   const step = 20,
-    cols = 48,
-    rows = 31;
+    cols = Math.ceil(WORLD.w / step),
+    rows = Math.ceil(WORLD.h / step);
   const key = (x: number, y: number) => y * cols + x;
   const cell = (p: Point) => ({
     x: Math.floor(p.x / step),

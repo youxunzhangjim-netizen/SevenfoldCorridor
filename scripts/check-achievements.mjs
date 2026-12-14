@@ -18,10 +18,11 @@ try {
       .map(Number);
   async function go(x, y) {
     const b = await page.locator("#map").boundingBox(),
-      k = Math.min(b.width / 960, b.height / 620);
+      size = (await page.locator("#map").getAttribute("data-world")).split(",").map(Number),
+      k = Math.min(b.width / size[0], b.height / size[1]);
     await page.mouse.click(
-      b.x + (b.width - 960 * k) / 2 + x * k,
-      b.y + (b.height - 620 * k) / 2 + y * k,
+      b.x + (b.width - size[0] * k) / 2 + x * k,
+      b.y + (b.height - size[1] * k) / 2 + y * k,
     );
     for (let i = 0; i < 24; i++) {
       await tick(700);

@@ -1,6 +1,8 @@
 import {ACHIEVEMENTS,NIGHT_CLUE,emptyProgress,parseProgress,record,marks,startNight,visitNight,nightComplete,type NightRun} from './engine/achievements';
 import {PERIOD_OBJECTS} from "./data/periodObjects";
 import {atmosphere} from "./data/innAtmosphere";
+import { furnishings, nearbyClosedDoor, nearbyFurnishing } from "./data/innDetails";
+import { inside, onVeranda } from "./data/innGrounds";
 import { WINGS } from "./data/wings";
 import {
   initial,
@@ -22,6 +24,7 @@ import {
   type Text,
   type State,
   type Point,
+  type Wing,
 } from "./engine/model";
 import { Drafting } from "./render/drafting";
 import { RyokanAudio } from "./audio/ryokan";
@@ -70,7 +73,8 @@ function achievementRows(){const earned=marks(progress);for(const [id,zh,en,body
 }
 const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
 const text = (id: string, s: string) => {
-  q(id).textContent = s;
+  const element = q(id);
+  if (element.textContent !== s) element.textContent = s;
 };
 function save() {
   try {
@@ -185,8 +189,8 @@ function help() {
   el(
     "p",
     t(
-      "① 移動：方向鍵、WASD，或點按想去的地板。手機也有方向按鈕，右下角可縮放。\n② 閱讀：走近朱紅紙條，按 E、空白鍵或「閱讀／開門」。讀過的信會在圖上攤開。\n③ 紙頁：繞過庭院中央的古井或燈籠，觀察年份改變。順向和反向都能走；院子本身不能穿過。\n④ 開門：找到當前年代可以進入的房間，帶上物件到出口。門上的 × 表示它在這一頁關著。\n⑤ 提示：需要時再按「需要一點提示」，會逐步說得更具體。",
-      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. Letters stay open on the map once you read them.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
+      "① 移動：方向鍵、WASD，或點按想去的地板。手機也有方向按鈕，右下角可縮放。\n② 閱讀：走近朱紅紙條，按 E、空白鍵或「閱讀／開門」。讀過的信會在圖上攤開。也能查門、打水或泡茶。\n③ 紙頁：繞過庭院中央的古井或燈籠，觀察年份改變。順向和反向都能走；院子本身不能穿過。\n④ 開門：找到當前年代可以進入的房間，帶上物件到出口。門上的 × 表示它在這一頁關著。\n⑤ 提示：需要時再按「需要一點提示」，會逐步說得更具體。",
+      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. Letters stay open on the map once you read them. You can check doors, draw water or brew tea with the same action.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
     ),
   );
   el(
@@ -391,14 +395,50 @@ function win() {
     true,
   );
 }
+
+const propsByWing = WINGS.map(furnishings);
+let nearbyReply: { words: Text; wing: number; sheet: string; at: Point; expires: number } | undefined;
+let outside = false;
+
+function respond(words: Text) {
+  nearbyReply = { words, wing: state.wing, sheet: sheetKey(state.sheet), at: state.pos, expires: last + 3600 };
+  updateNearby();
+}
+
+function animateProp(id: string) {
+  render.activeProp = id;
+  render.propTime = last / 1000;
+}
+
+function periodObject() {
+  return PERIOD_OBJECTS.find(p => Math.hypot(p.x - state.pos.x, p.y - state.pos.y) < 43);
+}
+
+function updateAcoustics(w: Wing) {
+  const { weather, year } = atmosphere(w.mode, state.sheet);
+  outside = onVeranda(state.pos);
+  audio.scene(weather, year, w.branches.some(b => b.kind === "clock"), outside);
+  canvas.dataset.area = outside ? "veranda" : "inn";
+}
+
 function interact() {
   if (modal.open) return;
   if (state.finished) {
     win();
     return;
   }
-  const prop=PERIOD_OBJECTS.find(p=>Math.hypot(p.x-state.pos.x,p.y-state.pos.y)<43);
-  if(prop){earn('prop:'+prop.id);if(night){night=visitNight(night,prop.id,sheetKey(state.sheet));canvas.dataset.nightStep=String(night.next);text('hint-text',tr(NIGHT_CLUE,lang));}render.activeProp=prop.id;render.propTime=last/1000;audio.object(prop.id);text('nearby',tr(prop.name,lang));return;}
+  const prop = periodObject();
+  if (prop) {
+    earn("prop:" + prop.id);
+    if (night) {
+      night = visitNight(night, prop.id, sheetKey(state.sheet));
+      canvas.dataset.nightStep = String(night.next);
+      text("hint-text", tr(NIGHT_CLUE, lang));
+    }
+    animateProp(prop.id);
+    audio.object(prop.id);
+    return;
+  }
   const w = activeWing(),
     m = nearest(state, w);
   if (m) {
@@ -445,7 +485,11 @@ function interact() {
         tr(w.goalName, lang),
         t("還有一件事沒完成", "Something still waits"),
       );
-      el("p", tr(w.hints[2], lang));
+      const correctPage = sheetKey(state.sheet) === w.goalSheet;
+      el("p", correctPage
+        ? t("這一頁還有未歸位的物件或未讀的便箋。", "A keepsake or a note is still missing on this page.")
+        : t("門牌上的日期和這張圖對不上。", "The date on the doorplate belongs to another page."));
+
       if (w.goalNotes.length)
         el(
           "p",
@@ -458,10 +502,20 @@ function interact() {
     }
     return;
   }
-  text(
-    "nearby",
-    t("靠近信件或門，再按互動。", "Approach a note or exit to interact."),
-  );
+  const door = nearbyClosedDoor(state, w);
+  if (door) {
+    audio.cue("locked");
+    respond(door.description);
+    return;
+  }
+  const furnishing = nearbyFurnishing(state, propsByWing[state.wing]);
+  if (furnishing) {
+    animateProp(furnishing.id);
+    audio.object(furnishing.id);
+    respond(furnishing.response);
+    return;
+  }
+  respond(["走近信件、門或身邊的物件再互動。", "Move closer to a letter, door or furnishing."]);
 }
 function credits() {
   title(
@@ -619,42 +673,38 @@ function refresh() {
     if (sheetKey(s) === sheetKey(state.sheet))
       a.setAttribute("aria-current", "true");
   }
-  audio.scene(
-    weather,
-    year,
-    w.branches.some((b) => b.kind === "clock"),
-  );
+  updateAcoustics(w);
   updateNearby();
 }
 function updateNearby() {
-  const w = activeWing(),
-    m = nearest(state, w),
-    exit = Math.hypot(state.pos.x - w.goal.x, state.pos.y - w.goal.y) < 43;
-  const label = state.finished
-    ? t(
-        "這一幕已完成，可以繼續停留。",
-        "This wing is complete. You may linger.",
-      )
-    : m
-      ? tr(m.name, lang)
-      : exit
-        ? tr(w.goalName, lang)
-        : t(
-            "沿走廊探索；朱紅紙條可閱讀。",
-            "Explore the corridors; red-edged notes can be read.",
-          );
-  text("nearby", label);
-  text(
-    "interact",
-    state.finished
-      ? t("完成頁", "Completion")
-      : m
-        ? t("閱讀 · E", "Read · E")
-        : t("開門 · E", "Open · E"),
-  );
-  const prop=PERIOD_OBJECTS.find(p=>Math.hypot(p.x-state.pos.x,p.y-state.pos.y)<43);
-  if(prop){text('nearby',tr(prop.name,lang));text('interact',t('輕觸 · E','Touch · E'));}
-  q<HTMLButtonElement>("interact").disabled = !state.finished && !m && !exit && !prop;
+  const w = activeWing();
+  const prop = periodObject();
+  const letter = nearest(state, w);
+  const exit = Math.hypot(state.pos.x - w.goal.x, state.pos.y - w.goal.y) < 43;
+  const door = nearbyClosedDoor(state, w);
+  const furnishing = nearbyFurnishing(state, propsByWing[state.wing]);
+  const button = q<HTMLButtonElement>("interact");
+  const action = state.finished ? t("完成頁", "Completion")
+    : prop ? t("輕觸", "Touch")
+    : letter ? t("閱讀", "Read")
+    : exit ? t("開門", "Open")
+    : door ? t("檢查", "Check")
+    : furnishing ? tr(furnishing.action, lang)
+    : t("互動", "Interact");
+  const label = state.finished ? t("這一幕已完成，可以繼續停留。", "This wing is complete. You may linger.")
+    : prop ? tr(prop.name, lang)
+    : letter ? tr(letter.name, lang)
+    : exit ? tr(w.goalName, lang)
+    : door ? tr(door.name, lang)
+    : furnishing ? tr(furnishing.label, lang)
+    : outside ? t("木廊通往欄杆，石岸在下方。", "The veranda leads to the railing above the seawall.")
+    : t("沿走廊探索，信件和身邊的物件都能互動。", "Explore the corridors and inspect letters or furnishings.");
+  const reply = nearbyReply;
+  const keepReply = reply && reply.wing === state.wing && reply.sheet === sheetKey(state.sheet)
+    && reply.expires >= last && Math.hypot(reply.at.x - state.pos.x, reply.at.y - state.pos.y) < 26;
+  text("nearby", keepReply ? tr(reply.words, lang) : label);
+  text("interact", state.finished ? action : action + " · E");
+  button.disabled = !state.finished && !prop && !letter && !exit && !door && !furnishing;
   canvas.dataset.position = `${state.pos.x.toFixed(2)},${state.pos.y.toFixed(2)}`;
   canvas.dataset.sheet = sheetKey(state.sheet);
   canvas.dataset.wing = String(state.wing);
@@ -707,11 +757,11 @@ function frame(time: number) {
       const result = move(state, w, dir, stepTime);
       if(result.shifted)render.previousSheet={...state.sheet};
       state = result.state;
+      if (onVeranda(state.pos) !== outside) updateAcoustics(w);
       stepDistance += result.moved;
       if (stepDistance > 32) {
-        const onTatami = w.rooms.some(room => state.pos.x >= room.x && state.pos.x < room.x + room.w
-          && state.pos.y >= room.y && state.pos.y < room.y + room.h);
-        audio.cue("step", onTatami);
+        const surface = outside ? "veranda" : w.rooms.some(room => inside(state.pos, room)) ? "tatami" : "wood";
+        audio.cue("step", surface);
         stepDistance = 0;
       }
       if (result.shifted) {
@@ -734,7 +784,7 @@ function frame(time: number) {
       }
       updateNearby();
     }
-    render.render(state, w, lang, time / 1000, route,onionHeld);
+    render.render(state, w, lang, time / 1000, route, propsByWing[state.wing], onionHeld);
     canvas.dataset.onion=String(onionHeld);
     requestAnimationFrame(frame);
   } catch (e) {
@@ -744,6 +794,7 @@ function frame(time: number) {
 try {
   restore();restoreAchievements();
   render = new Drafting(canvas);
+  canvas.dataset.world = `${WORLD.w},${WORLD.h}`;
   render.zoom = innerWidth < 640 ? 2.5 : 1;
   audio.enabled = sound;
   audio.music = music;
@@ -858,14 +909,7 @@ try {
     canvas.focus({ preventScroll: true });
     destination = render.world(e.clientX, e.clientY);
     route = pathTo(state, activeWing(), destination);
-    if (!route.length)
-      text(
-        "nearby",
-        t(
-          "這裡無法直接走到，試試旁邊的走廊。",
-          "That spot is blocked. Try the corridor beside it.",
-        ),
-      );
+    if (!route.length) respond(["這裡走不通，試試旁邊的走廊。", "That spot is blocked. Try the corridor beside it."]);
     void audio.resume();
   });
   document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach((b) => {
@@ -886,7 +930,7 @@ try {
   });
   if (typeof ResizeObserver !== "undefined") {
     observer = new ResizeObserver(() =>
-      render.render(state, activeWing(), lang, elapsed, route),
+      render.render(state, activeWing(), lang, elapsed, route, propsByWing[state.wing]),
     );
     observer.observe(q("blueprintFrame"));
   }

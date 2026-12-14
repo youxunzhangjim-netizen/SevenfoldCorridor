@@ -1,4 +1,5 @@
 import type { InnWeather } from "../data/innAtmosphere";
+import type { DetailId } from "../data/innDetails";
 import stepSample from '../assets/audio/footstep_wood_000.ogg';
 import bellSample from '../assets/audio/impactBell_heavy_000.ogg';
 import {StudioAssetLoader} from '../shared/AssetLoader';
@@ -8,6 +9,8 @@ import clock from "../assets/audio/clock.mp3";
 import piano from "../assets/audio/childhood.mp3";
 import paper from "../assets/audio/paper.mp3";
 /** All media is embedded. No network calls, microphone, autoplay or voice synthesis. */
+type StepSurface = "wood" | "tatami" | "veranda";
+
 export class RyokanAudio {
   private ctx: AudioContext | null = null;
   private loader=new StudioAssetLoader();
@@ -37,6 +40,7 @@ export class RyokanAudio {
     try {
       this.ctx ??= new AudioContext();
       if(!this.samples.size)for(const [id,url] of [['step',stepSample],['bell',bellSample]]){const buffer=await this.loader.loadAudioBufferOrNull(this.ctx,id,url);if(buffer)this.samples.set(id,buffer);}
+      if (!this.samples.has("water")) this.samples.set("water", this.waterBuffer(this.ctx));
       await this.ctx.resume();
       this.active = true;
       this.paused = false;
@@ -73,15 +77,16 @@ export class RyokanAudio {
       a.volume = Math.max(0, Math.min(1, a.volume + (target - a.volume) * 0.1));
     });
   }
-  scene(weather: InnWeather, year: number, hasClock: boolean) {
+  scene(weather: InnWeather, year: number, hasClock: boolean, outside = false) {
     const earlier = Math.max(0, Math.min(1, (1999 - year) / 50));
     this.stepRate = 1 - earlier * .13;
-    this.stepCutoff = weather === "rain" ? 1800 : weather === "overcast" ? 2600 : 4300;
+    this.stepCutoff = weather === "rain" ? 2200 : weather === "overcast" ? 3000 : 4300;
+    const surf = weather === "rain" ? .12 : weather === "overcast" ? .165 : .21;
     this.targets = [
-      weather === "rain" ? .085 : weather === "overcast" ? .145 : .21,
-      weather === "rain" ? .19 : 0,
-      hasClock ? .04 + earlier * .018 : 0,
-      .07 + earlier * .034,
+      outside ? surf + .075 : surf * .68,
+      weather === "rain" ? (outside ? .24 : .095) : 0,
+      hasClock ? (outside ? .012 : .04 + earlier * .018) : 0,
+      outside ? .037 : .07 + earlier * .034,
     ];
   }
   async configure(sound: boolean, music: boolean, play = false) {
@@ -106,7 +111,7 @@ export class RyokanAudio {
   async resume() {
     if (this.active && this.enabled) await this.unlock();
   }
-  cue(kind: "step" | "turn" | "pickup" | "locked" | "win", tatami = false) {
+  cue(kind: "step" | "turn" | "pickup" | "locked" | "win", surface: StepSurface = "wood") {
     if (
       !this.ctx ||
       !this.enabled ||
@@ -116,9 +121,10 @@ export class RyokanAudio {
       return;
     if (kind === "step") {
       this.stepSide *= -1;
-      const roomGain = tatami ? .063 : .09;
-      const cutoff = Math.min(this.stepCutoff, tatami ? 1280 : Infinity);
-      if (this.sample("step", roomGain, this.stepRate + this.stepSide * .026, cutoff)) return;
+      const gain = surface === "tatami" ? .063 : surface === "veranda" ? .10 : .09;
+      const cutoff = surface === "tatami" ? 1280 : surface === "veranda" ? 4700 : this.stepCutoff;
+      const rate = this.stepRate + this.stepSide * .026 - (surface === "veranda" ? .06 : 0);
+      if (this.sample("step", gain, rate, cutoff)) return;
     }
     const c = this.ctx,
       t = c.currentTime;
@@ -151,15 +157,30 @@ export class RyokanAudio {
       o.start(t + i * 0.1);
       o.stop(t + i * 0.1 + duration + 0.02);
     });
-    if (kind === "turn") {
-      const a = new Audio(paper);
-      this.oneShots.push(a);
-      a.onended = () => {
-        this.oneShots = this.oneShots.filter((x) => x !== a);
-      };
-      a.volume = 0.18;
-      void a.play().catch((e) => this.problem(String(e)));
+    if (kind === "turn") this.paperCue(.18);
+  }
+  private paperCue(volume: number) {
+    if (!this.enabled || this.paused) return;
+    const sound = new Audio(paper);
+    this.oneShots.push(sound);
+    sound.onended = () => {
+      this.oneShots = this.oneShots.filter(a => a !== sound);
+    };
+    sound.volume = volume;
+    void sound.play().catch(e => this.problem(String(e)));
+  }
+  private waterBuffer(context: AudioContext) {
+    const buffer = context.createBuffer(1, Math.floor(context.sampleRate * .96), context.sampleRate);
+    const channel = buffer.getChannelData(0);
+    let seed = 713, smooth = 0;
+    for (let i = 0; i < channel.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const t = i / channel.length;
+      smooth += (seed / 4294967296 * 2 - 1 - smooth) * .28;
+      const envelope = Math.sin(Math.PI * t) * (.56 + .44 * Math.sin(t * 58) ** 2);
+      channel[i] = smooth * envelope;
     }
+    return buffer;
   }
   private sample(id:string, gain:number, rate=1, cutoff?:number){
     const c=this.ctx,b=this.samples.get(id);
@@ -175,7 +196,14 @@ export class RyokanAudio {
     src.onended=()=>{this.sampleVoices.delete(src);src.disconnect();filter?.disconnect();volume.disconnect();};
     src.start();return true;
   }
-  object(id:'radio'|'boots'|'chime'|'curtain'){
+  object(id: "radio" | "boots" | "chime" | "curtain" | DetailId) {
+    if (id === "rail") return;
+    if (id === "well" || id === "barrel" || id === "tea") {
+      this.sample("water", id === "tea" ? .06 : .09, id === "tea" ? 1.16 : .86, 1700);
+      if (id === "tea") this.sample("bell", .024, 2.3);
+      return;
+    }
+    if (id === "ledger") { this.paperCue(.1); return; }
     if(id==='boots'){this.cue('step');return;}if(id==='chime'&&this.sample('bell',.075,1.9))return;
     if(id==='curtain'){this.cue('turn');return;}
     const c=this.ctx;if(!c||!this.enabled||this.paused)return;const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(440,c.currentTime);o.frequency.exponentialRampToValueAtTime(350,c.currentTime+.3);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.018,c.currentTime+.06);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.7);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.72);

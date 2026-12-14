@@ -17,5 +17,11 @@ export const assetsReady=Promise.all(Object.entries(sources).map(async([id,sourc
 const washes:Record<string,{image:HTMLImageElement,normal:HTMLImageElement|null|undefined,canvas:HTMLCanvasElement}>={};
 export function drawBaked(c:CanvasRenderingContext2D,id:string,x:number,y:number,size:number,quality=true){
  const img=baked[id];if(!img)return false;const normal=baked[id+'Normal'];
- if(quality){if(!washes[id]||washes[id].image!==img||washes[id].normal!==normal)washes[id]={image:img,normal,canvas:watercolor(img,normal)};c.drawImage(washes[id].canvas,x-size/2,y-size*.64,size,size);}else c.drawImage(img,x-size/2,y-size*.64,size,size);return true;
+ const scale = size / Math.max(img.naturalWidth, img.naturalHeight);
+ const width = img.naturalWidth * scale, height = img.naturalHeight * scale;
+ if (quality && (!washes[id] || washes[id].image !== img || washes[id].normal !== normal)) {
+  washes[id] = {image:img,normal,canvas:watercolor(img,normal)};
+ }
+ c.drawImage(quality ? washes[id].canvas : img, x-width/2, y-height*.64, width, height);
+ return true;
 }

@@ -1,5 +1,6 @@
 import type { Wing, Room, Text, Memory, Branch } from "../engine/model";
 import { roomWalls } from "../engine/geometry";
+import { SEASIDE } from "./innGrounds";
 const room = (
   id: string,
   name: Text,
@@ -43,7 +44,10 @@ const mk = (x: Omit<Wing, "walls" | "start">): Wing => ({
     { x: 52, y: 54, w: 856, h: 8 },
     { x: 52, y: 558, w: 856, h: 8 },
     { x: 52, y: 54, w: 8, h: 512 },
-    { x: 900, y: 54, w: 8, h: 512 },
+    { x: 900, y: 54, w: 8, h: SEASIDE.threshold.y - 54 },
+    { x: 900, y: SEASIDE.threshold.y + SEASIDE.threshold.h, w: 8, h: 566 - (SEASIDE.threshold.y + SEASIDE.threshold.h) },
+    SEASIDE.rail,
+    ...SEASIDE.caps,
     ...x.rooms.flatMap((r) => roomWalls(r, r.y > 300)),
     ...x.branches.map((b) => ({ x: b.x - 45, y: 238, w: 90, h: 144 })),
   ],

@@ -1,3 +1,4 @@
+import { SEASIDE } from "../src/data/innGrounds";
 import { describe, it, expect } from "vitest";
 import { WINGS } from "../src/data/wings";
 import { crossings, overlaps, roomWalls } from "../src/engine/geometry";
@@ -184,6 +185,28 @@ describe("walls, doors and malformed movement", () => {
       expect(Math.hypot(p.x - s.pos.x, p.y - s.pos.y)).toBeLessThan(.03);
     }
     expect(s.pos.y).toBeCloseTo(210, 1);
+  });
+  it("walks from the hall onto the veranda and stops at its rail", () => {
+    const w = WINGS[0];
+    let s = { ...initial(), pos: { x: 861, y: 310 } };
+    for (let i = 0; i < 20; i++) s = move(s, w, { x: 1, y: 0 }, .09).state;
+    expect(s.pos.x).toBeGreaterThan(SEASIDE.deck.x);
+    expect(s.pos.x).toBeLessThanOrEqual(SEASIDE.rail.x - WORLD.radius);
+    expect(s.pos.y).toBe(310);
+    expect(s.sheet).toEqual({ b0: 0, b1: 0 });
+    expect(pathTo(s, w, { x: 1010, y: 310 })).toEqual([]);
+    expect(ready(s, w)).toBe(false);
+    for (let i = 0; i < 14; i++) s = move(s, w, { x: -1, y: 0 }, .09).state;
+    expect(s.pos.x).toBeLessThan(SEASIDE.threshold.x);
+  });
+  it("keeps the outside of the veranda, including the shore and end caps, unreachable", () => {
+    for (const w of WINGS) {
+      let s = { ...initial(), pos: { x: 938, y: 310 } };
+      for (let i = 0; i < 26; i++) s = move(s, w, { x: 0, y: 1 }, .09).state;
+      expect(s.pos.y).toBeLessThanOrEqual(SEASIDE.caps[1].y - WORLD.radius);
+      for (let i = 0; i < 36; i++) s = move(s, w, { x: 0, y: -1 }, .09).state;
+      expect(s.pos.y).toBeGreaterThanOrEqual(SEASIDE.caps[0].y + SEASIDE.caps[0].h + WORLD.radius);
+    }
   });
   it("cannot collect remotely or finish early", () => {
     const s = initial();
