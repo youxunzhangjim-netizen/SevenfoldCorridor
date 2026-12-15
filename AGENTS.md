@@ -1,6 +1,6 @@
 # Sevenfold Corridor
 
-Canonical folder: `personal_sideproject/Monetize/Games/Sevenfold_Corridor`.
+Canonical folder: `personal_sideproject/Monetize/Games/SevenfoldCorridor`.
 Edit `src/`, not the generated `SevenfoldCorridor.html` or `dist/index.html`.
 
 - `src/engine/`: pure strict TypeScript movement, paper changes, door logic, pathfinding and validated saves. No DOM or rendering imports.
@@ -16,11 +16,11 @@ Run `node scripts/verify_all.mjs` after edits. Update Chinese font subset after 
 
 Traditional Chinese is the default. Every player-facing string needs English. Preserve quiet architectural nostalgia, no fantasy portal effects or visible mathematics jargon. No human voice-over is requested yet. User selected music and effects first.
 
-The original Graphify registry does not include this game. Do not claim a graph refresh occurred. Standalone repository: `https://github.com/youxunzhangjim-netizen/Sevenfold_Corridor.git`. Stage only this project; never stage the parent repository's unrelated work.
+The original Graphify registry does not include this game. Do not claim a graph refresh occurred. Standalone repository: `https://github.com/youxunzhangjim-netizen/SevenfoldCorridor.git`. Stage only this project; never stage the parent repository's unrelated work.
 
 ## Publication boundary
 
-This project has its own Git repository at `https://github.com/youxunzhangjim-netizen/Sevenfold_Corridor.git`. Keep local secrets, `.tools`, `node_modules`, build caches and reports excluded. Player-facing explanations use the story vocabulary; do not add signed-number motifs or equations. Third-party attribution must accompany every shipped asset.
+This project has its own Git repository at `https://github.com/youxunzhangjim-netizen/SevenfoldCorridor.git`. Keep local secrets, `.tools`, `node_modules`, build caches and reports excluded. Player-facing explanations use the story vocabulary; do not add signed-number motifs or equations. Third-party attribution must accompany every shipped asset.
 
 
 - Obsolete original HTML snapshots were removed at the user’s request on 2026-12-04. Maintain src/ and current generated offline HTML; do not recreate archived versions.

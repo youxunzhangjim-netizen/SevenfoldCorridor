@@ -68,7 +68,7 @@ node scripts/verify_all.mjs
 
 ## GitHub 與部署
 
-完整專案：https://github.com/youxunzhangjim-netizen/Sevenfold_Corridor。安裝 `npm ci` 後執行 `node scripts/verify_all.mjs`（瀏覽器測試先執行 `npx playwright install chromium`）。Cloudflare 靜態部署的建置指令為 `npm run build`，輸出目錄為 `dist`。公開 GitHub 原始碼不會自動建立遊戲網址。
+完整專案：https://github.com/youxunzhangjim-netizen/SevenfoldCorridor。安裝 `npm ci` 後執行 `node scripts/verify_all.mjs`（瀏覽器測試先執行 `npx playwright install chromium`）。Cloudflare 靜態部署的建置指令為 `npm run build`，輸出目錄為 `dist`。公開 GitHub 原始碼不會自動建立遊戲網址。
 
 素材授權與來源保留在專案的素材清單及授權文件；公開原始碼本身不代表授予第三方素材額外權利。
 
