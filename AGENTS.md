@@ -24,3 +24,9 @@ This project has its own Git repository at `https://github.com/youxunzhangjim-ne
 
 
 - Obsolete original HTML snapshots were removed at the user’s request on 2026-12-04. Maintain src/ and current generated offline HTML; do not recreate archived versions.
+
+
+<!-- YFind visual production -->
+## 遊戲標誌與精準排版（所有代理必讀）
+
+製作或更改 Logo、圖騰、幾何線條、標題、文字圖、卡片及宣傳圖前，先讀並遵守 [design/GAME_VISUAL_STANDARD.md](design/GAME_VISUAL_STANDARD.md)。嚴禁以擴散模型生成幾何或文字。使用參數化向量和實際字型，保留可編輯版與外框版，至少兩輪開圖檢視並記錄修正，最後檢查 32／64 px 與深淺底。

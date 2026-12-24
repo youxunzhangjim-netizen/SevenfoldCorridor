@@ -77,13 +77,8 @@ header {
 }
 .wordmark svg {
   width: 45px;
-  fill: none;
-  stroke: #344c43;
-  stroke-width: 1.7;
-}
-.wordmark .red {
-  stroke: #9b4b39;
-  stroke-width: 1;
+  height: auto;
+  flex: none;
 }
 .wordmark strong {
   display: block;
@@ -686,4 +681,13 @@ dialog .dialog-actions button:not(.primary):hover { background: #ded4bd; }
   .play-strip .dpad { display: flex; }
   .play-strip .action-strip { flex-direction: row; max-width: none; align-items: center; justify-content: space-between; gap: 12px; }
   aside#field-panel { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+}
+
+header .wordmark .title-seal{width:39px}
+#modal .entry-imprint{display:none}
+#modal:has(.entry-actions) .entry-imprint{display:block;width:50px;height:50px;margin:-18px 0 9px -7px}
+#modal:not(:has(.entry-actions)) h2{padding-inline-end:30px}
+@media(max-width:640px){
+  #modal{padding-top:48px}
+  #modal:has(.entry-actions) .entry-imprint{margin-top:-34px}
 }

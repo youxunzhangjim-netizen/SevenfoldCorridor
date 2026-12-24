@@ -1,3 +1,4 @@
+import {readGameShell} from './identity.mjs';
 import {verifyProductionAssets,optionalGeneratedAssets} from './production-assets.mjs';
 await verifyProductionAssets();
 import { build } from "esbuild";
@@ -47,7 +48,7 @@ const notices =
   "\n'Childhood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au\nhttps://creativecommons.org/licenses/by/4.0/\n\nFonts: Noto Serif TC, Cormorant, IBM Plex Mono — SIL OFL 1.1.\n" +
   fontNotices;
 const embeddedNotices = notices.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").replaceAll("-->", "-- >");
-const html = (await fs.readFile("src/shell.html", "utf8"))
+const html = (await readGameShell())
   .replace("<!-- APP_STYLE -->", () => "<style>" + css + "</style>")
   .replace("<!-- APP_SCRIPT -->", () => "<script>" + js + "</script>")
   .replace(
