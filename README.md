@@ -1,5 +1,7 @@
 # 回廊七日 · Sevenfold Corridor
 
+[線上遊玩](https://sevenfold.yfindstudio.com/) · [媒體資料 / Game Press Kit](https://press.yfindstudio.com/SevenfoldCorridor/)
+
 海邊老旅館「潮見莊」最後一夜的測繪探索遊戲。沿庭院繞行，走進同一張平面圖的不同年代，把遺留的物件帶回它等待的那一天。
 
 ## 開啟
@@ -14,7 +16,7 @@ npm run build
 node scripts/preview.mjs
 ```
 
-開啟 `http://127.0.0.1:4179`。預設繁中，右上角可切英文。
+開啟 `http://127.0.0.1:4179`。初次開啟預設英文，可切換繁中。
 
 ## 遊戲內容
 
@@ -35,7 +37,9 @@ node scripts/preview.mjs
 
 ## 音效與美術
 
-保留建築描圖紙、墨線、木地板、榻榻米與朱印的風格；各年代有不同紙色、雨景與燈籠。使用 Poly Haven 的 CC0 材質、BigSoundBank 的 CC0 海浪／雨聲／掛鐘／翻紙實錄，以及 Scott Buckley 的 CC BY 4.0 配樂 **Childhood**。完整來源見 `ASSETS.md` 與 `THIRD_PARTY_NOTICES.txt`。配樂可獨立關閉；本輪沒有配音。
+保留建築描圖紙、墨線、木地板、榻榻米與朱印的風格；各年代有不同紙色、雨景與燈籠。使用 Poly Haven 的 CC0 材質、BigSoundBank 的 CC0 海浪／雨聲／掛鐘／翻紙實錄，以及 Scott Buckley 的 CC BY 4.0 配樂 **Childhood**。完整來源見 `ASSETS.md` 與 `THIRD_PARTY_NOTICES.txt`。配樂可獨立關閉。讀信時角色停下，鋼琴和旅館的環境聲會繼續。在選單暫停或切到其他分頁時，聲音也會暫停。
+
+`src/audio/mix.ts` 設定鋼琴、海浪、雨與時鐘在廊內外的音量。汲水、倒茶、翻頁與風鈴等近處聲響會讓環境聲短暫降低。木地板與榻榻米的腳步不改變配樂音量。所有音檔隨遊戲離線提供。
 
 ## 儲存與隱私
 
@@ -49,7 +53,7 @@ node scripts/preview.mjs
 4. 部署後測試主網址、手機、語言切換、存檔與音訊；保留 `THIRD_PARTY_NOTICES.txt` 及 `licenses/`。
 5. 若拍遊戲影片，描述欄保留 Scott Buckley 配樂署名與 CC BY 4.0 連結。
 
-現有公開版使用下方的 Cloudflare Workers 設定。 [線上遊玩](https://sevenfold-corridor.youxunzhangjim.workers.dev/)
+現有公開版使用下方的 Cloudflare Workers 設定。 [線上遊玩](https://sevenfold.yfindstudio.com/)
 
 ## 維護與驗證
 
@@ -80,7 +84,7 @@ This repository now includes `wrangler.jsonc` for the existing **sevenfold-corri
 - Repository branch: `main`; root directory: `/`.
 - Workers build command: leave empty; the Wrangler custom build runs `npm run build`. An existing `npm run build` setting is also safe, but runs the build twice.
 - Deploy command: `npx wrangler@4.169.1 deploy` (the default `npx wrangler deploy` also reads this configuration).
-- Public URL: https://sevenfold-corridor.youxunzhangjim.workers.dev/
+- Public URL: https://sevenfold.yfindstudio.com/
 - For a separate Pages project: build `npm run build`, output `dist`; no Worker deploy command.
 
 The original startup failed at deployment: the dashboard-created Worker had no game release and its public subdomain was disabled. A Git push alone is insufficient without static-asset configuration. After publishing, verify the title, actual game interaction, CSP, and offline download. Secrets and source folders are not deployment assets. Prior notes above saying no repository or hosting was configured describe earlier milestones and are superseded here.

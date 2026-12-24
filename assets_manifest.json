@@ -402,6 +402,28 @@
       "outputPath": "src/assets/audio/paper.mp3"
     },
     {
+      "file": "audio/pour.mp3",
+      "source": "https://bigsoundbank.com/eau-chaude-dans-mug-s1155.html",
+      "author": "Joseph SARDIN",
+      "license": "CC0-1.0",
+      "changes": "1.88 s from 0.27 s, 110–8200 Hz, -2.5 dB, edge fades, mono MP3 112 kbps",
+      "bytes": 27106,
+      "sha256": "0c64dff07873d3397bcea59c546f5de6f72ef86c0f5e80471bcee73a79939d50",
+      "status": "ready",
+      "outputPath": "src/assets/audio/pour.mp3"
+    },
+    {
+      "file": "audio/bucket.mp3",
+      "source": "https://bigsoundbank.com/splash-big-2-s1520.html",
+      "author": "Joseph SARDIN",
+      "license": "CC0-1.0",
+      "changes": "1.93 s from 2.80 s, 80–7400 Hz, +19 dB, edge fades, mono MP3 112 kbps",
+      "bytes": 27837,
+      "sha256": "ba522c21376bd0342e2123a8eb678a6ee511bccf4d2c4997ee652f0170679a89",
+      "status": "ready",
+      "outputPath": "src/assets/audio/bucket.mp3"
+    },
+    {
       "file": "audio/childhood.mp3",
       "source": "https://www.scottbuckley.com.au/library/childhood/",
       "author": "Scott Buckley",
@@ -418,8 +440,8 @@
       "author": "Google / Noto project",
       "license": "OFL-1.1",
       "changes": "Weight 450, WOFF2 subset of all current game strings.",
-      "bytes": 118896,
-      "sha256": "096872ea2dca32500d8f73a94b49167c5aaf9ada55677d595d4622248d982165",
+      "bytes": 138616,
+      "sha256": "15ad8dc4d1013bea5c52a3ff90482dc8d742b45d3fcf02970370bcfe97689068",
       "status": "ready",
       "outputPath": "src/assets/fonts/noto.woff2"
     },

@@ -37,11 +37,14 @@ const q = <T extends HTMLElement = HTMLElement>(id: string) => {
   return el as T;
 };
 const KEY = "yfind.sevenfold.v1";
+const requestedLanguage = new URLSearchParams(location.search).get("lang");
+const localeOverride = requestedLanguage === "en" || requestedLanguage === "zh" ? requestedLanguage : null;
 const modal = q<HTMLDialogElement>("modal"),
   body = q("modal-content"),
   canvas = q<HTMLCanvasElement>("map");
 let state: State = initial(),
-  lang: Lang = "zh",
+  preferredLanguage: Lang = "en",
+  lang: Lang = localeOverride ?? preferredLanguage,
   sound = true,
   music = true,
   saved = false,
@@ -83,7 +86,7 @@ function save() {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ version: 1, state:campaign??state, lang, sound, music,attemptHints:campaign?campaignHints:hints }),
+      JSON.stringify({ version: 1, state:campaign??state, lang: preferredLanguage, sound, music,attemptHints:campaign?campaignHints:hints }),
     );
     storageError = false;
   } catch (e) {
@@ -103,7 +106,8 @@ function restore() {
     if (raw) {
       const d = loadSave(JSON.parse(raw), WINGS);
       state = d.state;
-      lang = d.lang;
+      preferredLanguage = d.lang;
+      lang = localeOverride ?? preferredLanguage;
       sound = d.sound;
       music = d.music;hints=d.attemptHints;
       saved = true;
@@ -116,7 +120,10 @@ function restore() {
     console.warn("Save rejected", e);
   }
 }
-function empty() {
+// Reading freezes movement but keeps the room and the object's sound alive.
+let reading = false;
+function empty(mode: "menu" | "reading") {
+  reading = mode === "reading";
   entryView = null;
   terminalView = false;
   body.replaceChildren();
@@ -124,7 +131,7 @@ function empty() {
   destination = null;
   keys.clear();
   pointerDirection = null;
-  audio.pause();
+  if (!reading) audio.pause();
   if (!modal.open) modal.showModal();
 }
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -137,8 +144,8 @@ function el<K extends keyof HTMLElementTagNameMap>(
   parent.append(n);
   return n;
 }
-function title(kicker: string, heading: string) {
-  empty();
+function title(kicker: string, heading: string, mode: "menu" | "reading" = "menu") {
+  empty(mode);
   if (/^\d{4}$/.test(kicker)) el("span", kicker).className = "note-year";
   el("h2", heading);
 }
@@ -158,8 +165,9 @@ function close() {
   if (entryReturn) { intro(entryReturn === "pause"); return; }
   keys.clear();
   pointerDirection = null;
+  reading = false;
   modal.close();
-  void audio.resume();
+  if (!document.hidden && focused) void audio.resume();
   canvas.focus({ preventScroll: true });
 }
 function actions() {
@@ -502,11 +510,12 @@ function interact() {
       save();
       animateProp(repair.id);
       if (repair.id === "sluice") audio.object("well");
-      else audio.cue("pickup");
+      else if (!result.note) audio.cue("pickup");
       refresh();
     }
     if (result.note) {
-      title(String(era(w.mode, state.sheet)), tr(repair.label, lang));
+      title(String(era(w.mode, state.sheet)), tr(repair.label, lang), "reading");
+      audio.object("ledger");
       el("p", tr(result.note, lang));
       button(t("收好，繼續走", "Close and keep walking"), close, actions(), true);
     } else {
@@ -530,7 +539,7 @@ function interact() {
   const m = nearest(state, w);
   if (m) {
     if (m.needs && !state.items.includes(m.needs)) {
-      title(tr(m.name, lang), t("鎖還沒有打開", "Still locked"));
+      title(tr(m.name, lang), t("鎖還沒有打開", "Still locked"), "reading");
       el(
         "p",
         w.id === "lantern"
@@ -547,7 +556,7 @@ function interact() {
     } else {
       state = collect(state, w, m.id);earn('read:'+w.id+':'+m.id);
       audio.cue("pickup");
-      title(String(era(w.mode, state.sheet)), tr(m.name, lang));
+      title(String(era(w.mode, state.sheet)), tr(m.name, lang), "reading");
       el("p", tr(m.body, lang));
       save();
     }
@@ -571,6 +580,7 @@ function interact() {
       title(
         tr(w.goalName, lang),
         t("還有一件事沒完成", "Something still waits"),
+        "reading",
       );
       const correctPage = sheetKey(state.sheet) === w.goalSheet;
       const repair = w.eraPuzzle && correctPage;
@@ -633,7 +643,7 @@ function credits() {
       "https://bigsoundbank.com/sea-waves-s0266.html",
     ],
     [
-      "Rain, clock and paper — Joseph SARDIN / BigSoundBank · CC0",
+      "Rain, clock, paper, pouring water and splashes — Joseph SARDIN / BigSoundBank · CC0",
       "https://bigsoundbank.com/",
     ],
     [
@@ -660,8 +670,8 @@ function credits() {
   el(
     "p",
     t(
-      "實錄聲音依情境重新混合，並非在虛構旅館現場錄製。材質縮圖與調色；腳步、木聲與提示音另以程式合成。若分享遊戲影片，請在說明中保留 Scott Buckley 的配樂署名與授權連結。",
-      "Field recordings are adapted for this fictional inn, not recordings from its location. Textures are resized and tinted. Footsteps and cues are synthesized. When sharing gameplay videos, include Scott Buckley’s music credit and license link in the description.",
+      "實錄聲音依情境重新混合，並非在虛構旅館現場錄製。材質縮圖與調色；腳步與鐘聲採用 Kenney 音效，提示音由程式合成。若分享遊戲影片，請在說明中保留 Scott Buckley 的配樂署名與授權連結。",
+      "Field recordings are adapted for this fictional inn, not recordings from its location. Textures are resized and tinted. Footsteps and bell sounds use Kenney samples. Other cues are synthesized. When sharing gameplay videos, include Scott Buckley’s music credit and license link in the description.",
     ),
   );
   button(t("返回", "Return"), close, actions(), true);
@@ -689,6 +699,9 @@ function refresh() {
   ] as const)
     text(id, t(zh, en));
   text("language", t("EN", "繁中"));
+  q("language").setAttribute("aria-label", t("切換為英文", "Switch to Traditional Chinese"));
+  q("home").setAttribute("aria-label", t("遊戲說明", "Game guide"));
+  canvas.setAttribute("aria-label", t("旅館平面圖，方向鍵移動，E 互動", "Inn floor plan. Use the arrow keys to move and E to interact."));
   text("chapter", tr(w.subtitle, lang));
   text("wing-title", tr(w.title, lang));
   text(
@@ -923,6 +936,12 @@ try {
   };
   q("language").onclick = () => {
     lang = lang === "zh" ? "en" : "zh";
+    preferredLanguage = lang;
+    if (localeOverride) {
+      const url = new URL(location.href);
+      url.searchParams.set("lang", lang);
+      history.replaceState(null, "", url);
+    }
     refresh();
     save();
   };
@@ -1008,7 +1027,7 @@ try {
   });
   window.addEventListener("focus", () => {
     focused = true;
-    if (!modal.open) void audio.resume();
+    if ((!modal.open || reading) && !document.hidden) void audio.resume();
   });
   document.addEventListener("visibilitychange", () => {
     keys.clear();
@@ -1016,7 +1035,7 @@ try {
     if (document.hidden) {
       audio.pause();
       save();
-    } else if (!modal.open) void audio.resume();
+    } else if ((!modal.open || reading) && focused) void audio.resume();
   });
   canvas.addEventListener("pointerdown", (e) => {
     if (modal.open || state.finished) return;

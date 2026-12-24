@@ -67,7 +67,7 @@ for (const name of await fs.readdir("licenses"))
   if (name.endsWith(".txt"))
     await fs.copyFile("licenses/" + name, "dist/licenses/" + name);
 const hash = crypto.createHash("sha256").update(js).digest("base64");
-const headers = `/*\n  Content-Security-Policy: default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n`;
+const headers = `/*\n  Cache-Control: public, no-transform, max-age=0, must-revalidate\n  Content-Security-Policy: default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n`;
 await fs.writeFile("public/_headers", headers);
 await fs.writeFile("dist/_headers", headers);
 console.log(

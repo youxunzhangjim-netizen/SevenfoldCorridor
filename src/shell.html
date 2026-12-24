@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -17,19 +17,19 @@
   <body>
     <div id="app">
       <header>
-        <a class="wordmark" href="#" id="home" aria-label="遊戲說明"
+        <a class="wordmark" href="#" id="home" aria-label="Game guide"
           ><svg viewBox="0 0 48 48" aria-hidden="true">
             <path d="M8 36V12h30v24H16V20h14v9H23" />
             <path d="M8 40h30M42 12v24" class="red" /></svg
           ><span
-            ><strong id="brand">回廊七日</strong
+            ><strong id="brand">Sevenfold Corridor</strong
             ><small>SEVENFOLD CORRIDOR</small></span
           ></a
         >
         <nav>
-          <button id="blueprint" aria-pressed="false">疊影 · Tab</button><button id="field-notes">圖框</button><button id="journal">手帳</button><button id="help">說明</button
-          ><button id="settings">設定</button
-          ><button id="language" aria-label="Switch language">EN</button>
+          <button id="blueprint" aria-pressed="false">Trace · Tab</button><button id="field-notes">Field notes</button><button id="journal">Journal</button><button id="help">Guide</button
+          ><button id="settings">Settings</button
+          ><button id="language" aria-label="Switch to Traditional Chinese">繁中</button>
         </nav>
       </header>
       <main>
@@ -39,17 +39,17 @@
               <span id="chapter" class="eyebrow"></span>
               <h1 id="wing-title"></h1>
             </div>
-            <span class="stamp" id="survey-stamp">測繪中</span>
+            <span class="stamp" id="survey-stamp">FIELD NOTES</span>
           </div>
           <div id="blueprintFrame">
             <canvas
               id="map"
               tabindex="0"
-              aria-label="旅館平面圖，方向鍵移動，E 互動"
+              aria-label="Inn floor plan. Use the arrow keys to move and E to interact."
             ></canvas>
             <div class="zoom">
-              <button id="zoom-out" aria-label="Zoom out">縮小</button
-              ><button id="zoom-in" aria-label="Zoom in">放大</button>
+              <button id="zoom-out" aria-label="Zoom out">Wider</button
+              ><button id="zoom-in" aria-label="Zoom in">Closer</button>
             </div>
           </div>
           <div class="play-strip">
@@ -64,28 +64,28 @@
             </div>
             <div class="action-strip">
               <p id="nearby" aria-live="polite"></p>
-              <button id="interact">閱讀 / 開門</button>
+              <button id="interact">Read / Open</button>
             </div>
           </div>
         </section>
         <aside id="field-panel">
           <div class="time-title">
-            <span id="paper-label">當前紙頁</span><strong id="year">1999</strong
+            <span id="paper-label">Current paper</span><strong id="year">1999</strong
             ><span id="weather"></span>
           </div>
           <div id="papers" aria-label="Current paper"></div>
           <section class="brief">
-            <h2 id="objective-label">這一幅的委託</h2>
+            <h2 id="objective-label">The commission</h2>
             <p id="objective"></p>
-            <button id="hint">需要一點提示</button>
+            <button id="hint">A little hint</button>
             <p id="hint-text" class="hint" aria-live="polite"></p>
           </section>
           <section class="inventory">
-            <h2 id="pocket-label">隨身物件</h2>
+            <h2 id="pocket-label">Keepsakes</h2>
             <p id="items"></p>
           </section>
           <div class="sidebar-bottom">
-            <button id="chapters">測繪目錄</button><span id="progress"></span
+            <button id="chapters">Survey index</button><span id="progress"></span
             ><span id="save-state" role="status"></span>
           </div>
         </aside>
@@ -93,11 +93,11 @@
       <footer>
         <span>又尋數位工作室 · YFind Digital Studio</span>
         <div>
-          <button id="credits">素材鳴謝</button
+          <button id="credits">Credits</button
           ><a
             id="report"
             href="mailto:youxunzhangjim@gmail.com?subject=Sevenfold%20Corridor%20issue"
-            >回報問題</a
+            >Report</a
           >
         </div>
       <a data-no-translate="true" class="offline-download" href="./SevenfoldCorridor.html" download="SevenfoldCorridor.html"><span lang="zh-Hant">離線下載</span><span lang="en">Download offline</span></a></footer>

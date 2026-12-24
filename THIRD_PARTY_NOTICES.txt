@@ -30,6 +30,16 @@ Joseph SARDIN · CC0-1.0
 https://bigsoundbank.com/pages-that-turn-5-s2212.html
 Changes: 1.8-second excerpt; MP3 80kbps
 
+audio/pour.mp3
+Joseph SARDIN · CC0-1.0
+https://bigsoundbank.com/eau-chaude-dans-mug-s1155.html
+Changes: 1.88 s from 0.27 s, 110–8200 Hz, -2.5 dB, edge fades, mono MP3 112 kbps
+
+audio/bucket.mp3
+Joseph SARDIN · CC0-1.0
+https://bigsoundbank.com/splash-big-2-s1520.html
+Changes: 1.93 s from 2.80 s, 80–7400 Hz, +19 dB, edge fades, mono MP3 112 kbps
+
 audio/childhood.mp3
 Scott Buckley · CC-BY-4.0
 https://www.scottbuckley.com.au/library/childhood/

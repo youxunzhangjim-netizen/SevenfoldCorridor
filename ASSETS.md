@@ -9,6 +9,8 @@
 | 海邊環境 | Sea: Waves — DenisChardonnet | [BigSoundBank 0266](https://bigsoundbank.com/sea-waves-s0266.html)，CC0 | MP3、淡入淡出循環 |
 | 雨天環境 | Summer Rain on Terrace — Joseph SARDIN | [BigSoundBank 1019](https://bigsoundbank.com/summer-rain-on-terrace-s1019.html)，CC0 | 40 秒節錄、淡入淡出 |
 | 掛鐘 | Clock — Joseph SARDIN | [BigSoundBank 0007](https://bigsoundbank.com/clock-s0007.html)，CC0 | 9 秒循環 |
+| 沖茶 | Hot water in mug #1 — Joseph SARDIN | [BigSoundBank 1155](https://bigsoundbank.com/eau-chaude-dans-mug-s1155.html)，CC0 | 取開頭倒入杯中的 1.88 秒，另配杯沿輕響 |
+| 汲水與舀水 | Splash, big #2 — Joseph SARDIN | [BigSoundBank 1520](https://bigsoundbank.com/splash-big-2-s1520.html)，CC0 | 取落水後的 1.93 秒水聲，木桶和水瓢各自調速 |
 | 翻頁 | Pages that turn 5 — Joseph SARDIN | [BigSoundBank 2212](https://bigsoundbank.com/pages-that-turn-5-s2212.html)，CC0 | 既有授權來源節錄 1.8 秒 |
 | 配樂 | Childhood — Scott Buckley | [官方下載與授權](https://www.scottbuckley.com.au/library/childhood/)，CC BY 4.0 | 完整曲目重新編碼，播放時降低音量 |
 | 繁中 | Noto Serif TC | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/notoseriftc)，OFL 1.1 | 450 字重、目前所有遊戲文字的 WOFF2 子集 |
@@ -23,4 +25,4 @@
 
 遊戲內「素材鳴謝」與發佈包都保留作者、來源和改作說明。原曲完整保留；沒有聲稱作者為本遊戲作曲或代言。聲景是採用既有實錄重新混合，不宣稱錄於日本或虛構旅館。
 
-上述採用素材已下載，不需要你註冊或手動下載。此次未採用人聲配音、未複製任何品牌的美術。腳步、木聲、提示和完成音另由程式合成。
+上述採用素材已下載，不需要你註冊或手動下載。此次未採用人聲配音、未複製任何品牌的美術。木板腳步和鐘聲使用 Kenney 音效，提示和完成音由程式合成。

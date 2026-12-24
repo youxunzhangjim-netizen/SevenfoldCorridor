@@ -67,6 +67,7 @@ async function read(x, y) {
   assert.equal(await page.locator("#interact").isEnabled(), true);
   await page.keyboard.press("e");
   assert.equal(await page.locator("#modal").isVisible(), true);
+  assert.ok(await page.evaluate(() => !window.__audio[3].paused), "Reading keeps the piano playing");
   await page.locator("#modal-content .primary").click();
   await tick(50);
 }
@@ -82,6 +83,7 @@ async function finish(x, y) {
 }
 try {
   await page.goto("http://127.0.0.1:4179");
+  assert.equal(await page.locator("html").getAttribute("lang"), "en");
   await page.evaluate(() => document.fonts.ready);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#entryNew").isVisible(), true);
@@ -195,6 +197,8 @@ try {
   assert.deepEqual(stored.state.completed, [0, 1, 2, 3, 4]);
   console.log("Browser: all five wings completed using inputs only");
   await page.locator("#language").click();
+  assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hant");
+  await page.locator("#language").click();
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   await page.locator("#settings").click();
   await tick(200);
@@ -263,7 +267,7 @@ try {
     ),
     false,
   );
-  await mobile.locator("#language").click();
+  assert.equal(await mobile.locator("html").getAttribute("lang"), "en");
   await mobile.screenshot({ path: "reports/mobile-en.png" });
   await mobile.close();
   const offline = await browser.newPage();

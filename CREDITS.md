@@ -8,6 +8,8 @@ Blender-generated geometry and rendered sprite/normal passes: CC0-1.0, local rep
 - audio/rain.mp3 — CC0-1.0 — Joseph SARDIN — https://bigsoundbank.com/summer-rain-on-terrace-s1019.html
 - audio/clock.mp3 — CC0-1.0 — Joseph SARDIN — https://bigsoundbank.com/clock-s0007.html
 - audio/paper.mp3 — CC0-1.0 — Joseph SARDIN — https://bigsoundbank.com/pages-that-turn-5-s2212.html
+- audio/pour.mp3 — CC0-1.0 — Joseph SARDIN — https://bigsoundbank.com/eau-chaude-dans-mug-s1155.html
+- audio/bucket.mp3 — CC0-1.0 — Joseph SARDIN — https://bigsoundbank.com/splash-big-2-s1520.html
 - audio/childhood.mp3 — CC-BY-4.0 — Scott Buckley — https://www.scottbuckley.com.au/library/childhood/
 - fonts/noto.woff2 — OFL-1.1 — Google / Noto project — https://github.com/google/fonts/tree/main/ofl/notoseriftc
 - fonts/cormorant.ttf — OFL-1.1 — Christian Thalmann — https://github.com/google/fonts/tree/main/ofl/cormorantgaramond

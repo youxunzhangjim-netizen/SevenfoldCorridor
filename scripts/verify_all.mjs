@@ -38,6 +38,7 @@ try {
 try {
   run(process.execPath, ["scripts/preview-check.mjs"]);
   run(process.execPath, ["scripts/verify-fonts.mjs"]);
+  run(process.execPath, ["scripts/check-audio.mjs"]);
   run(process.execPath, ["scripts/browser-test.mjs"]);
   run(process.execPath, ["scripts/check-achievements.mjs"]);
   run(process.execPath, ["scripts/check-era-workshop.mjs"]);
@@ -54,6 +55,7 @@ try {
           "standalone build and asset hashes",
           "anti-slop safety audit",
           "desktop and mobile previews",
+          "offline music, weather, interaction balance and sound toggles",
           "input-only browser campaign",
         ],
       },
