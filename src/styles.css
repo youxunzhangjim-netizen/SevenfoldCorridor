@@ -691,3 +691,166 @@ header .wordmark .title-seal{width:39px}
   #modal{padding-top:48px}
   #modal:has(.entry-actions) .entry-imprint{margin-top:-34px}
 }
+
+
+/* Lateral full-blueprint touch overlays & non-overlapping top-edge year badge */
+@media (max-width: 640px) and (orientation: portrait) {
+  header {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 6px;
+  }
+  nav {
+    gap: 2px;
+  }
+  nav button {
+    min-height: 32px;
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  aside#field-panel:not(.expanded) {
+    top: 6px;
+    right: 8px;
+    bottom: auto;
+    padding: 3px 8px;
+    background: #f1ecdede;
+  }
+  #field-panel:not(.expanded) .time-title strong {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .play-strip {
+    --touch-strip-height: 90px;
+  }
+  .play-strip .action-strip::after {
+    content: "⇄ Rotate for full blueprint";
+    font-size: 10px;
+    color: #6b6757;
+  }
+  html:lang(zh-Hant) .play-strip .action-strip::after,
+  html:lang(zh) .play-strip .action-strip::after {
+    content: "⇄ 建議橫向展開全館測繪圖";
+  }
+}
+
+@media ((pointer: coarse) and (orientation: landscape)), ((max-height: 520px) and (orientation: landscape)) {
+  header {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 10px;
+  }
+  header .wordmark strong,
+  html[lang="en"] header .wordmark strong {
+    font-size: 15px;
+  }
+  header .wordmark .title-seal {
+    width: 26px;
+  }
+  nav button {
+    min-height: 28px;
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+  .zoom {
+    top: 6px;
+    bottom: auto;
+    right: 10px;
+    z-index: 3;
+  }
+  .zoom button {
+    min-height: 30px;
+    min-width: 38px;
+    padding: 2px 7px;
+    font-size: 11.5px;
+  }
+  aside#field-panel {
+    top: 6px;
+    bottom: auto;
+    right: 132px;
+    max-height: calc(100dvh - 54px);
+  }
+  #field-panel:not(.expanded) {
+    padding: 2px 8px;
+  }
+  #field-panel:not(.expanded) .time-title strong {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  .play-strip {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    z-index: 2;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .play-strip .touch-controls,
+  .play-strip .action-strip {
+    pointer-events: auto;
+  }
+  .play-strip .touch-controls {
+    display: block;
+    background: rgba(238, 231, 215, 0.86);
+    border: 1px solid #a89f88;
+    padding: 3px;
+  }
+  .play-strip .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 36px);
+    grid-template-rows: repeat(2, 34px);
+    gap: 2px;
+  }
+  .play-strip .dpad button {
+    width: 36px;
+    min-height: 34px;
+    font-size: 17px;
+  }
+  .play-strip .action-strip {
+    background: rgba(238, 231, 215, 0.9);
+    border: 1px solid #a89f88;
+    padding: 4px 8px;
+    gap: 8px;
+    max-width: min(56vw, 430px);
+  }
+  .play-strip #nearby {
+    font-size: 11.5px;
+  }
+  .play-strip #interact {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+
+/* Handheld play area */
+@media(max-width:640px) and (orientation:portrait),(max-height:520px) and (orientation:landscape){
+ header{height:44px;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
+ header nav button,.zoom button{min-height:42px;min-width:44px}
+ .play-strip #interact{min-height:46px;min-width:80px;font-size:14px}
+ .play-strip .action-strip::after{display:none}
+ .play-strip .action-strip{min-width:0}
+ .play-strip #nearby{font-size:13px}
+ .play-strip .dpad button{touch-action:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .play-strip{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom))}
+ .play-strip .dpad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:2px}
+ .play-strip .dpad button{width:44px;min-height:44px;font-size:19px}
+ .play-strip .action-strip{max-width:min(48vw,340px)}
+ .zoom button{font-size:12px}
+}
+@media(max-width:640px) and (orientation:portrait){
+ header nav{justify-content:space-between;gap:0;width:100%}
+ header nav button{padding-inline:3px;font-size:12px}
+ .play-strip{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+}
+@media(max-width:365px) and (orientation:portrait){
+ header nav button{font-size:11px;padding-inline:2px}
+}

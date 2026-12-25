@@ -683,7 +683,7 @@ function refresh() {
   text("brand", t("回廊七日", "Sevenfold Corridor"));
   for (const [id, zh, en] of [
     ["journal", "手帳", "Journal"],
-    ["blueprint","疊影 · Tab","Trace · Tab"],
+    ["blueprint",matchMedia("(pointer: coarse)").matches ? "疊影" : "疊影 · Tab",matchMedia("(pointer: coarse)").matches ? "Trace" : "Trace · Tab"],
     ["field-notes","圖框","Field notes"],
     ["help", "說明", "Guide"],
     ["settings", "設定", "Settings"],
@@ -812,7 +812,7 @@ function updateNearby() {
   const keepReply = reply && reply.wing === state.wing && reply.sheet === sheetKey(state.sheet)
     && reply.expires >= last && Math.hypot(reply.at.x - state.pos.x, reply.at.y - state.pos.y) < 26;
   text("nearby", keepReply ? tr(reply.words, lang) : label);
-  text("interact", state.finished ? action : action + " · E");
+  text("interact", state.finished || matchMedia("(pointer: coarse)").matches ? action : action + " · E");
   button.disabled = !state.finished && !repair && !prop && !letter && !exit && !door && !furnishing;
   canvas.dataset.position = `${state.pos.x.toFixed(2)},${state.pos.y.toFixed(2)}`;
   canvas.dataset.sheet = sheetKey(state.sheet);
