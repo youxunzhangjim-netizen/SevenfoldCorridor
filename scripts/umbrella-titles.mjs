@@ -12,14 +12,14 @@ const mono = await readFile("src/assets/fonts/plex.ttf", "base64");
 const captions = zh
   ? [
       ["1989", "誰把紅傘忘在這裡了？"],
-      ["1989", "我把它掛在海邊的欄杆上。"],
-      ["", "我繞著古井走了一圈。"],
+      ["1989", "先掛在東廊好了"],
+      ["", "才繞著古井走了一圈"],
       ["1999", "這把傘是誰補的？"],
     ]
   : [
-      ["1989", "Someone left a red umbrella."],
-      ["1989", "I hung it by the sea."],
-      ["", "Once around the well…"],
+      ["1989", "Who left this umbrella?"],
+      ["1989", "They’ll see it by the door."],
+      ["", "One lap around the well…"],
       ["1999", "Who mended it?"],
     ];
 const b = await chromium.launch();

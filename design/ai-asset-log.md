@@ -173,3 +173,5 @@ No runtime AI characters, generated voice or remote text service is used. Existi
 
 
 2026-12-08 replay additions: Codex authored the achievement predicates, local progression records, optional scene rules and paired zh/en notebook copy. Existing licensed assets and sound cues are reused; no new generated image or voice. Game UI/UX, narrative and humanizer guidance informed implementation. Automated checks and a peer review of wording are engineering review, not a claim of independent human editorial approval.
+
+2026-12-27 · Red umbrella. Codex drafted and edited both languages of the interactions in src/engine/umbrella.ts, the first-wing notes and ending, and the optional achievement. All four caption cues in scripts/umbrella-titles.mjs were reviewed after the user's cadence feedback. The two middle cues now follow the visitor's immediate thoughts. The Traditional Chinese and English edits were captured again from gameplay. The voice is written, with no cloned voice or generated stills. The edit uses the credited music and game sounds. Two contact-sheet checks covered gameplay and caption close-ups.
