@@ -115,19 +115,82 @@ export function drawWellPaving(c: CanvasRenderingContext2D, x: number, y: number
   c.restore();
 }
 
+// The aperture and rope tip are measured on the 512 px orthographic well plate.
+// Its anchor is at 64% height. Both reflection and ripples stay inside the mouth.
+export function wellWater(c: CanvasRenderingContext2D, at: Point, size: number,
+                          time: number, age: number, rain: boolean, reduced: boolean) {
+  const unit = size / 512;
+  c.save();
+  c.translate(at.x, at.y);
+  c.scale(unit,unit);
+  c.translate(0, 276 - 512 * .64);
+  c.beginPath();
+  c.ellipse(0,0,87,66,0,0,2*Math.PI);
+  c.clip();
+  const reflection = c.createLinearGradient(-74,53,70,-58);
+  reflection.addColorStop(0,"#102b298c");
+  reflection.addColorStop(.56,"#e7dec115");
+  reflection.addColorStop(.72 + Math.sin(time * 1.7) * .06,"#fff3cd46");
+  reflection.addColorStop(1,"#364c6130");
+  c.fillStyle=reflection;
+  c.fillRect(-90,-69,180,138);
+  if (!reduced) {
+    const lifting = age >= 0 && age < 2.6;
+    const clock = lifting ? age * 1.25 : time * (rain ? .92 : .34);
+    for (let i=0; i<3; i++) {
+      const phase = (clock + i/3) % 1;
+      const radius = phase * 85;
+      c.beginPath();
+      c.ellipse(4,5,radius,radius*.73,0,.3+i,4.7+i);
+      c.globalAlpha = (lifting ? .95 : .42) * Math.sin(Math.PI*phase);
+      c.strokeStyle="#fff4d4";
+      c.lineWidth=lifting ? 4.8 : 3;
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
 export function drawRoomFurnishings(c: CanvasRenderingContext2D, room: Room, index: number, year: number) {
   c.save();
   c.translate(room.x, room.y);
   const y = 72;
-  if (index % 2 === 0) {
+  const lowLight = c.createLinearGradient(0,y-18,0,y+33);
+  lowLight.addColorStop(0,"#443e2e33");
+  lowLight.addColorStop(1,"#443e2e16");
+  c.fillStyle = lowLight;
+  c.fillRect(24, y - 8, index % 2 ? 45 : 56, 38);
+  if (index === 0) {
+    // The luggage stand has no kettle. Tea is served only in the south room.
+    box(c,19,y-12,56,36,"#987f61");
+    for(let slat=0;slat<4;slat++) box(c,21,y-10+slat*8,52,6,"#bfa786","#846f52");
+    c.save();
+    c.translate(44,y+4);
+    c.rotate(-.11);
+    box(c,-16,-8,32,19,"#657469","#485646");
+    box(c,-15,-11,30,18,"#879386","#536357");
+    for(const peg of [-9,9]) stroke(c,[[peg,-10],[peg,7]],"#dfce9c",1.6);
+    stroke(c,[[-5,7],[-5,10],[5,10],[5,7]],"#51462d",1.25);
+    c.restore();
+  } else if (index === 2) {
     // Tatami table, tea pot, cups and a folded cloth.
     box(c, 19, y - 12, 56, 36, "#aa9471");
     box(c, 22, y - 10, 49, 30, "#bba581");
     stroke(c, [[24, y + 16], [68, y + 16]], "#735f4766");
-    oval(c, 41, y + 2, 12, 9, "#6f7559");
-    oval(c, 40, y, 4, 3, "#bcb796");
-    oval(c, 61, y + 1, 5, 4, "#e9dbb7");
-    oval(c, 59, y + 12, 4, 3, "#e9dbb7");
+    for (let i=0;i<4;i++) stroke(c, [[23,y-6+i*5],[69,y-5+i*5]],"#78533242",.45);
+    oval(c, 42, y + 5, 11, 8, "#644a3b80");
+    stroke(c, [[34,y-1],[28,y],[27,y+5],[34,y+7]], "#434937", 1.9);
+    stroke(c, [[48,y+3],[54,y-3]], "#565f46", 3.6);
+    oval(c, 41, y + 2, 10, 8.8, "#47503e");
+    oval(c, 40, y + 1, 8, 7, "#778065");
+    oval(c, 40, y, 6, 5, "#4a5340");
+    oval(c, 40, y, 5.1, 4.2, "#8c9573");
+    oval(c, 40, y, 1.9, 1.8, "#53563e");
+    for (const [cx,cy] of [[62,y],[59,y+11]]) {
+      oval(c,cx+1,cy+1,4.9,4.4,"#856444");
+      oval(c,cx,cy,4.7,4.2,"#efe4c7");
+      oval(c,cx,cy,3,2.9,"#99835b");
+    }
   } else {
     // Woven bedding folded beside a low shelf.
     box(c, 21, y - 17, 44, 44, "#8d7558");
@@ -137,7 +200,15 @@ export function drawRoomFurnishings(c: CanvasRenderingContext2D, room: Room, ind
     for (let x = 27; x < 61; x += 4) stroke(c, [[x, y + 19], [x, y + 24]], "#a9926d", .7);
   }
   const x = room.w - 58;
-  if (year < 1970) {
+  if (index === 0 || index === 3) {
+    // A pile of folded bath towels on the reception shelf.
+    box(c,x,y,37,29,"#8b7455");
+    for (let i=0;i<3;i++) {
+      const top = y + 10 - i * 4;
+      box(c,x+5+i,top,25,14,i===1?"#a0a696":"#e5dac0","#8e8269");
+      stroke(c,[[x+9+i,top+1],[x+9+i,top+13]],"#9a8b68",.8);
+    }
+  } else if (year < 1970) {
     box(c, x, y + 5, 34, 31, "#a0875d");
     for (let i = 8; i < 31; i += 6) stroke(c, [[x + i, y + 7], [x + i, y + 34]], "#735e40", .65);
     stroke(c, [[x + 13, y + 10], [x + 21, y + 10]], "#5f503c", 1.8);
@@ -227,8 +298,12 @@ export function drawInnDetail(c: CanvasRenderingContext2D, detail: InnDetail, ag
     }
   } else if (id === "well") {
     const dip = active ? -4 * Math.sin(Math.PI * motion) : 0;
+    oval(c,1,4,7.1,2.5,"#57443149");
     stroke(c, [[-5, -4 + dip], [-4, -10 + dip], [4, -10 + dip], [5, -4 + dip]], "#756448", 1);
     box(c, -6, -5 + dip, 12, 10, active ? "#9ba798" : "#a79069");
+    for (const line of [-3,0,3]) stroke(c,[[line,-3+dip],[line,4+dip]],"#694d3657",.6);
+    oval(c,0,-4+dip,6,2.3,"#725436");
+    oval(c,0,-4+dip,4.9,1.6,active?"#c1d6c5":"#473f32");
     if (active) stroke(c, [[-3, dip], [0, -1 + dip], [3, dip]], "#dddcc1", .9);
   } else if (id === "barrel") {
     oval(c, 1, 8, 11, 3, "#42392931");
@@ -255,7 +330,12 @@ export function drawCorrespondence(c: CanvasRenderingContext2D, pos: Point, read
     stroke(c, [[-15,-9],[0,1],[15,-9]], "#a38262", .9);
     stroke(c, [[-15,10],[-6,0]], "#a382627a", .75);
     stroke(c, [[15,10],[6,0]], "#a382627a", .75);
-    oval(c, 0, 1, 3.9, 3.6, "#9e4939");
+    stroke(c,[[-13,-9],[0,.4],[13,-9]],"#fff5d2",1.3);
+    oval(c, .5, 1.7, 4.1, 3.7, "#714035");
+    oval(c, 0, 1, 3.9, 3.6, "#a7472d");
+    oval(c, -.25, 1, 2.6, 2.45, "#783b2a");
+    oval(c, -.35, .65, 1.8, 1.65, "#b65336");
+    stroke(c,[[-2.8,0],[-1.9,-1.2],[-.7,-1.6]],"#edb386",.64);
   } else {
     box(c, -14, -11, 28, 22, "#e8dfc8", border);
     for (const [y, length] of [[-6, 17], [-2, 19], [2, 14], [6, 9]]) {
@@ -271,8 +351,19 @@ export function drawSurveyor(c: CanvasRenderingContext2D, pos: Point, facing: nu
   oval(c, 2, 7, 13, 7, "#493b2e36");
   c.rotate(facing);
   const step = moving ? Math.sin(stride) * 3 : 0;
+  // Head points north in local coordinates. The shoulders swing independently
+  // of the foot contact and the satchel follows the coat.
+  c.scale(1.13,1.13);
   oval(c, -4.4, 9 + step, 3, 5, "#423e36");
   oval(c, 4.4, 9 - step, 3, 5, "#423e36");
+  c.rotate(step * .024);
+  for (const side of [-1,1]) {
+    const wrist = -2 + step * side * 1.3;
+    const sleeve: [number, number][] = [[side*6,-3],[side*10,2],[side*11,wrist]];
+    stroke(c,sleeve,"#374238",5.3);
+    stroke(c,sleeve,"#687666",3.7);
+    oval(c,side*11,wrist-1.9,1.85,2.3,"#c8b497");
+  }
   c.beginPath();c.moveTo(-8,-7);
   c.quadraticCurveTo(0,-12,8,-7);
   c.quadraticCurveTo(12,-2,8,7);
@@ -283,8 +374,14 @@ export function drawSurveyor(c: CanvasRenderingContext2D, pos: Point, facing: nu
   c.fillStyle=wool;c.fill();c.strokeStyle="#3f493e";c.lineWidth=1.3;c.stroke();
   stroke(c, [[-7,-4],[-5,4]], "#b5bda0", .85);
   stroke(c, [[6,-4],[7,3]], "#a6b09b", .8);
+  stroke(c,[[-6,-6],[0,1],[8,5]],"#473a2c",2.4);
+  stroke(c,[[-6,-6],[0,1],[8,5]],"#a68756",1.2);
+  oval(c,.6,-4,7.2,6.4,"#38473e");
+  oval(c,0,-5.2,6.9,6.2,"#b3a080");
   oval(c, 0, -7, 5.3, 5.9, "#cfbea1");
-  oval(c, -.5, -9, 5.8, 4.6, "#6d604b");
+  oval(c,-.5,-8,5.9,5.6,"#463c31");
+  oval(c,-1,-8.4,5,4.7,"#695a46");
+  stroke(c,[[-5,-9],[-3,-11],[0,-12],[2,-11]],"#978169",.74);
   box(c, 7, -1, 6, 11, "#b9986d", "#745d43");
   stroke(c, [[9,1],[11,7]], "#f0dfb8", .6);
   c.restore();

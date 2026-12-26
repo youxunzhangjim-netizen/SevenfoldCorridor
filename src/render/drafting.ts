@@ -6,7 +6,7 @@ import {atmosphere} from "../data/innAtmosphere";
 import {SEASIDE} from "../data/innGrounds";
 import type {InnDetail} from "../data/innDetails";
 import { coastalView, SURVEY_PLATE } from "./coastalPlan";
-import {windowLight, windowFrames, drawRoomFurnishings, drawWellPaving, drawPeriodObject, drawInnDetail, drawCorrespondence, drawSurveyor} from "./innIllustration";
+import {wellWater, windowLight, windowFrames, drawRoomFurnishings, drawWellPaving, drawPeriodObject, drawInnDetail, drawCorrespondence, drawSurveyor} from "./innIllustration";
 import {
   sheetKey,
   tr,
@@ -184,16 +184,17 @@ export class Drafting {
         c.restore();
       }
       c.save();c.globalAlpha=.20;drawBaked(c,'tatami',r.x+r.w/2,r.y+r.h*.65,Math.min(r.w,r.h)*1.2,false);c.restore();
-      drawRoomFurnishings(c, r, roomIndex, year);
+
       for (let i = 1; i < 3; i++)
         this.line(
           r.x + (i * r.w) / 3,
-          r.y,
+          r.y + 41,
           r.x + (i * r.w) / 3,
           r.y + r.h,
           "#4d5d4b",
           2,
         );
+      drawRoomFurnishings(c, r, roomIndex, year);
       this.text(
         tr(r.name, lang),
         r.x + r.w / 2,
@@ -242,7 +243,15 @@ export class Drafting {
       c.setLineDash([3, 6]);
       this.line(b.x, 383, b.x, 557, "#81776155", 0.65);
       c.setLineDash([]);
-      if(drawBaked(c,b.kind,b.x,b.y,116,this.graphicsQuality)){this.text(tr(b.label,lang),b.x,b.y+63,12);continue;}
+      const propSize = 116;
+      if (drawBaked(c, b.kind, b.x, b.y, propSize, this.graphicsQuality)) {
+        if (b.kind === 'well') {
+          const sinceDraw = this.activeProp === 'well' ? time - this.propTime : -1;
+          wellWater(c, b, propSize, weatherTime, sinceDraw, rain, this.reduced);
+        }
+        this.text(tr(b.label,lang),b.x,b.y+63,12);
+        continue;
+      }
       if (b.kind === "well") {
         c.fillStyle = "#a5a998";
         c.beginPath();
@@ -311,15 +320,22 @@ export class Drafting {
       this.line(x, 33, x, 43, "#7c8071", 0.7);
       this.text(String(x === 60 ? 0 : x - 60), x, 29, 10, "#727767", "Mono");
     }
-    this.text("SHIOMI-SO  /  " + String(year), 480, 592, 13, "#666e60", "Mono");
-    this.text("N", 28, 82, 13, "#565d50", "Mono");
-    this.line(28, 88, 28, 116);
-    this.line(24, 94, 28, 88);
-    this.line(32, 94, 28, 88);
-    this.line(66, 587, 166, 587);
-    this.line(66, 583, 66, 591);
-    this.line(166, 583, 166, 591);
-    this.text("5 m", 116, 605, 11, "#65705f", "Mono");
+    // Hide the entire cartouche or ruler as it leaves the magnified map.
+    const fits = (left:number, right:number) =>
+      left * this.scale + this.ox >= 4 && right * this.scale + this.ox <= rect.width - 4;
+    if (fits(388,572)) this.text("SHIOMI-SO  /  " + String(year), 480, 592, 13, "#666e60", "Mono");
+    if (fits(19,37)) {
+      this.text("N", 28, 82, 13, "#565d50", "Mono");
+      this.line(28, 88, 28, 116);
+      this.line(24, 94, 28, 88);
+      this.line(32, 94, 28, 88);
+    }
+    if (fits(65,167)) {
+      this.line(66, 587, 166, 587);
+      this.line(66, 583, 66, 591);
+      this.line(166, 583, 166, 591);
+      this.text("5 m", 116, 605, 11, "#65705f", "Mono");
+    }
     for (const m of w.memories.filter((m) => m.sheet === sheetKey(s.sheet))) {
       drawCorrespondence(c, m, s.notes.includes(m.id), Boolean(m.item));
     }
@@ -361,7 +377,7 @@ export class Drafting {
       const dx = s.pos.x - this.lastPosition.x, dy = s.pos.y - this.lastPosition.y;
       const distance = Math.hypot(dx, dy);
       if (distance > .045 && distance < 12) {
-        this.facing = Math.atan2(dy, dx) - Math.PI / 2;
+        this.facing = Math.atan2(dy, dx) + Math.PI / 2;
         this.stride = (this.stride + distance * .44) % (Math.PI * 2);
         moving = !this.reduced;
       }

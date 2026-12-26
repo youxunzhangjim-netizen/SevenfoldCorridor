@@ -1,6 +1,6 @@
 /*
   Cache-Control: public, no-transform, max-age=0, must-revalidate
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-TjCsbljAlcY5VA9HB7sAgYeHsDE3zckIjwksTuaV4P4='; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-fR4lZ/eFOP/Izny042+79XSlovfVCIbOzW+2zoK4tMg='; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
