@@ -33,7 +33,9 @@ const bundle = await build({plugins:[optionalGeneratedAssets],
 const js = bundle.outputFiles[0].text.replaceAll("</script", "<\\/script");
 const css = fonts + (await fs.readFile("src/styles.css", "utf8"));
 let fontNotices = "";
-for (const name of await fs.readdir("licenses"))
+// Keep the bundled notices identical on Windows and Cloudflare's Linux builder.
+const licenseFiles = (await fs.readdir("licenses")).sort((a, b) => a.localeCompare(b, "en"));
+for (const name of licenseFiles)
   if (name.endsWith(".txt"))
     fontNotices +=
       "\n\n" + name + "\n" + (await fs.readFile("licenses/" + name, "utf8"));
@@ -64,7 +66,7 @@ await fs.mkdir("dist/licenses", { recursive: true });
 for (const name of await fs.readdir("dist/licenses"))
   if (name.endsWith(".html") && !name.includes("/") && !name.includes("\\"))
     await fs.unlink("dist/licenses/" + name);
-for (const name of await fs.readdir("licenses"))
+for (const name of licenseFiles)
   if (name.endsWith(".txt"))
     await fs.copyFile("licenses/" + name, "dist/licenses/" + name);
 const hash = crypto.createHash("sha256").update(js).digest("base64");
