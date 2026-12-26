@@ -1,9 +1,14 @@
 import { sheetKey, type Point, type Room, type State, type Text, type Wing } from "../engine/model";
 import { inside, SEASIDE } from "./innGrounds";
 
-export type DetailId = "tea" | "well" | "ledger" | "barrel" | "rail";
+export type DetailId = "stand" | "tea" | "well" | "ledger" | "barrel" | "rail";
 
 const detailWords: Record<DetailId, { label: Text; action: Text; response: Text }> = {
+  stand: {
+    label: ["傘架", "Umbrella stand"],
+    action: ["查看", "Inspect"],
+    response: ["架子上有一圈鏽。","A ring of rust marks the stand."],
+  },
   tea: {
     label: ["茶壺", "Teapot"],
     action: ["沖茶", "Brew tea"],
@@ -44,6 +49,7 @@ export function furnishings(w: Wing): InnDetail[] {
   const full = (id: DetailId, p: Point, wallRoom?: Room): InnDetail => ({ id, ...detailWords[id], ...p, wallRoom });
   const { deck } = SEASIDE;
   return [
+    ...(w.id === "well" ? [full("stand", {x: teaRoom.x + 149, y: teaRoom.y + 75}, teaRoom)] : []),
     full("tea", { x: teaRoom.x + 46, y: teaRoom.y + 74 }, teaRoom),
     full("ledger", { x: upstairs.x + 94, y: upstairs.y + 81 }, upstairs),
     ...w.branches
@@ -60,7 +66,7 @@ function distance(a: Point, b: Point) {
 
 export function nearbyFurnishing(s: State, details: readonly InnDetail[]) {
   return details
-    .filter(d => distance(d, s.pos) < 31 && (!d.wallRoom || inside(s.pos, d.wallRoom)))
+    .filter(d => distance(d, s.pos) < 31 && (d.id !== "barrel" || inside(s.pos, SEASIDE.deck)) && (!d.wallRoom || inside(s.pos, d.wallRoom)))
     .sort((a, b) => distance(a, s.pos) - distance(b, s.pos))[0];
 }
 

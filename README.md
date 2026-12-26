@@ -6,7 +6,7 @@
 
 ## 開啟
 
-直接雙擊 `SevenfoldCorridor.html`，用 Chrome、Edge、Firefox 或 Safari 開啟。圖片、字型與音訊全部內嵌，可斷網遊玩。這是瀏覽器遊戲，尚未封裝成 Steam／桌面安裝程式。
+直接雙擊 `SevenfoldCorridor.html`，用 Chrome、Edge、Firefox 或 Safari 開啟。圖片、字型與音訊全部內嵌，可斷網遊玩。Windows 試玩包使用同一份遊戲檔。這個儲存庫提供瀏覽器版。
 
 若要本機預覽網站：
 
@@ -17,6 +17,14 @@ node scripts/preview.mjs
 ```
 
 開啟 `http://127.0.0.1:4179`。初次開啟預設英文，可切換繁中。
+
+## 東廊的紅傘
+
+一九八九年的候船間裡，茶還沒涼。十年後，同一把紅傘多了塊補丁。誰用過它？
+
+這段故事藏在第一幕。進候船間看看茶几，靠近物件按 E，手機可點右下角的動作。想回頭查看線索，就翻開手帳。照原路歸還銅鑰也能通關。
+
+[繁中遊玩](https://sevenfold.yfindstudio.com/?lang=zh) · [Play in English](https://sevenfold.yfindstudio.com/?lang=en)
 
 ## 遊戲內容
 
@@ -106,3 +114,19 @@ Checks: deterministic achievement tests cover thresholds, repeats, malformed sav
 修正內嵌中文書體以 Serif 命名、與瀏覽器通用 serif 關鍵字衝突的問題。CSS、Canvas 與打包宣告統一改為 HotelText，對應已授權的 Noto Serif TC；英文文學標題保留 Cormorant。驗證檢查瀏覽器實際使用的字型。
 
 The embedded Chinese face now uses the explicit family name HotelText in CSS, Canvas and the build, avoiding the generic serif keyword. It retains the existing licensed Noto Serif TC subset; English display remains Cormorant. scripts/verify-fonts.mjs checks the face actually rendered offline on desktop and mobile.
+
+## Recording the red umbrella short
+
+Build the standalone game first. With Playwright Chromium and FFmpeg installed, run these commands from the repository root. Set FFMPEG_PATH if FFmpeg is outside PATH.
+
+```powershell
+node scripts/record-umbrella.mjs
+node scripts/umbrella-titles.mjs
+node scripts/assemble-umbrella.mjs
+```
+
+Use `--zh` on all three commands for Traditional Chinese. Files go to `reports/red-umbrella` or `reports/red-umbrella-zh`. The 17.5-second edit follows four gameplay shots. The soundtrack uses the game's audio sources, mixed to match the cuts. Include the following credit in the description when sharing either edit.
+
+'Childhood' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+[Music](https://www.scottbuckley.com.au/library/childhood/) · [License](https://creativecommons.org/licenses/by/4.0/)
+Excerpt trimmed, faded and mixed with gameplay sounds.

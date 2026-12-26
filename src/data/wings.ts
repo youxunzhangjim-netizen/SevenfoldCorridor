@@ -117,8 +117,8 @@ export const WINGS: Wing[] = [
         "ferry",
         ["最後一班船", "The last ferry"],
         [
-          "船票背面畫著兩張完全一樣的旅館平面圖。只有年份不同。",
-          "Two identical floorplans are drawn on the back of a ferry ticket. Only their years differ.",
+          "船票背面畫著兩張旅館平面圖。一九八九年的候船間裡，有人用紅筆圈起了傘架。",
+          "Two floorplans on the back of a ticket. On the 1989 plan someone circled the umbrella stand in the ferry lounge in red.",
         ],
         205,
         491,
@@ -128,8 +128,8 @@ export const WINGS: Wing[] = [
         "rain-letter",
         ["未寄出的回信", "An unsent reply"],
         [
-          "「等雨停了，我就在東邊長廊等你。」信封沒有郵票。",
-          "“When the rain stops, I will wait in the east corridor.” The envelope has no stamp.",
+          "「她又把傘忘在候船間了。等雨停了，我跟她在東廊等你。」信封沒有郵票。",
+          "“She left the umbrella in the ferry lounge again. When the rain stops, we’ll wait for you on the east veranda.” No stamp.",
         ],
         755,
         160,

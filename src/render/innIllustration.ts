@@ -1,3 +1,5 @@
+import { leftAtRail } from "../engine/umbrella";
+import type { State } from "../engine/model";
 import { SEASIDE } from "../data/innGrounds";
 import type { InnWeather } from "../data/innAtmosphere";
 import type { Point, Room } from "../engine/model";
@@ -39,19 +41,33 @@ export function windowLight(c: CanvasRenderingContext2D, year: number, weather: 
   c.beginPath();
   c.rect(60, 62, 840, 496);
   c.clip();
+  // Old wax is darker near the skirting. Foot traffic polishes a narrow
+  // lane between the well and the threshold rather than the entire floor.
+  const wax = c.createLinearGradient(0,247,0,356);
+  wax.addColorStop(0,"#fff1bc00");wax.addColorStop(.58,"#fff2bf24");wax.addColorStop(1,"#fff1bc00");
+  c.fillStyle=wax;c.fillRect(70,247,830,109);
+  const edge=c.createLinearGradient(0,62,0,558);
+  edge.addColorStop(0,"#44382538");edge.addColorStop(.065,"#67534000");
+  edge.addColorStop(.9,"#67534000");edge.addColorStop(1,"#56452b3b");
+  c.fillStyle=edge;c.fillRect(60,62,840,496);
+  if(weather==="rain"){
+    c.fillStyle="#37494e22";c.fillRect(60,62,840,496);
+  }
   const coldGlow = weather === "rain" ? "#bbd4d998" : "#d6ddd37d";
   const light = weather === "clear" ? year < 1960 ? "#efd2a276" : "#f7dc9f84" : coldGlow;
   const fan = weather === "clear" ? year < 1960 ? -26 : -15 : -10;
   for (const x of panes) {
-    const glow = c.createLinearGradient(x, 60, x + fan, 115);
+    const glow = c.createLinearGradient(x, 60, x + fan, x===456 ? 198 : 115);
     glow.addColorStop(0, light);
     glow.addColorStop(1, "#f2ead600");
     c.fillStyle = glow;
     c.beginPath();
     c.moveTo(x, 62);
     c.lineTo(x + 69, 62);
-    c.lineTo(x + 69 + fan, 115);
-    c.lineTo(x + fan, 115);
+    const length = x===456 ? 198 : 115;
+    const spread= x===456 ? fan*2.7 : fan;
+    c.lineTo(x + 69 + spread, length);
+    c.lineTo(x + spread, length);
     c.closePath();
     c.fill();
     if (weather === "clear") stroke(c, [[x + 34, 63], [x + 34 + fan * .8, 110]], "#856d4529", 2);
@@ -151,6 +167,82 @@ export function wellWater(c: CanvasRenderingContext2D, at: Point, size: number,
   c.restore();
 }
 
+
+function belongings(c:CanvasRenderingContext2D, index:number, year:number) {
+  c.save();
+  c.lineCap="round";
+  c.lineJoin="round";
+  // Light falls from the upper windows. The mat beneath moved furniture stays pale.
+  const wall = c.createLinearGradient(0,0,0,48);
+  wall.addColorStop(0,"#483f2842");
+  wall.addColorStop(1,"#483f2800");
+  c.fillStyle=wall; c.fillRect(2,3,186,45);
+  const lastSummer = year === 1999;
+  if(index===0){
+    c.translate(121,60); c.rotate(.22);
+    // A pair of sandals and a single much smaller pair in the old room.
+    for(const side of [-1,1]) {
+      c.save();c.translate(side*5,side*1.6);c.rotate(side*.08);
+      oval(c,1,2,4.1,8.7,"#52432851");
+      oval(c,0,0,4,8.6,"#745232"); oval(c,0,-.6,3.4,7.8,"#cfaf7d");
+      stroke(c,[[-3,1],[0,-4],[3,1]],"#684339",1.55);
+      if(!lastSummer){
+        c.translate(17-side*1.5,3); c.rotate(-.28);
+        oval(c,0,0,2.9,5.7,"#9c5943"); oval(c,0,-.4,2.4,4.9,"#d1b076");
+        stroke(c,[[-2,0],[0,-3],[2,0]],"#983b29",1.45);
+      }
+      c.restore();
+    }
+    c.restore(); return;
+  }
+  if(index===1){
+    // Survey tools, a folded coastal plan, a compass and two sharpened pencils.
+    c.translate(42,72); c.rotate(-.08);
+    box(c,-23,-15,49,35,"#756142");
+    box(c,-21,-17,46,33,"#a18760");
+    c.rotate(.21);
+    box(c,-17,-11,32,21,"#eee1bf","#756b52");
+    stroke(c,[[-6,-11],[-6,10]],"#b29d78",.72);
+    stroke(c,[[4,-11],[4,10]],"#b29d78",.72);
+    stroke(c,[[-15,-6],[-6,-4],[0,-6],[2,-4],[12,-7]],"#62817b",1.05);
+    stroke(c,[[-9,6],[-9,1],[0,1],[0,5],[6,5]],"#8d7856",.85);
+    stroke(c,[[-16,8],[9,-1]],"#ae4d32",1.5);
+    stroke(c,[[9,-1],[12,-2]],"#584638",.9);
+    oval(c,16,6,5.5,5.5,"#785d39"); oval(c,16,6,4.45,4.45,"#dfcf9c");
+    stroke(c,[[15,9],[17,3]],"#89422d",1.4);
+  } else if(index===2){
+    // Two impressions in the reed mat survive the last season.
+    for(const [x,y,angle] of [[49,46,-.05],[50,112,.08]]){
+      c.save();c.translate(x,y);c.rotate(angle);
+      c.fillStyle="#755b392f";c.fillRect(-16,-10,32,20);
+      if(!lastSummer || y>50){
+        box(c,-17,-12,32,20,y>50?"#65786b":"#8b5743");
+        c.strokeStyle="#d5cb9d8a";c.strokeRect(-14,-9,26,14);
+        for(const side of [-1,1])stroke(c,[[side*15,-10],[side*18,-13]],"#856c4e",.9);
+      }
+      c.restore();
+    }
+  } else {
+    // Receipt books, abacus, string and a wooden seal case.
+    c.translate(46,75); c.rotate(.05);
+    box(c,-26,-16,55,44,"#876e4a");box(c,-25,-19,53,42,"#ae8f68");
+    for(const [dx,dy,a] of [[-10,1,-.16],[-7,-2,.06]]){
+      c.save();c.translate(dx,dy);c.rotate(a);
+      box(c,-11,-12,21,26,"#e1d1b0");
+      stroke(c,[[-7,-11],[-7,13]],"#95654b",1);
+      for(let i=0;i<4;i++)stroke(c,[[-4+i*3,-8],[-4+i*3,6-i]],"#625e4d99",.7);
+      box(c,2,7,4,4,"#b65538","#ad5436");c.restore();
+    }
+    box(c,9,-13,13,28,"#423b2d");
+    for(let y=-10;y<14;y+=4){
+      stroke(c,[[10,y],[21,y]],"#c1a673",.6);
+      for(const x of [12,15,19])oval(c,x,y,1,1.55,"#b2935b");
+    }
+  }
+  c.restore();
+}
+
+
 export function drawRoomFurnishings(c: CanvasRenderingContext2D, room: Room, index: number, year: number) {
   c.save();
   c.translate(room.x, room.y);
@@ -191,16 +283,12 @@ export function drawRoomFurnishings(c: CanvasRenderingContext2D, room: Room, ind
       oval(c,cx,cy,4.7,4.2,"#efe4c7");
       oval(c,cx,cy,3,2.9,"#99835b");
     }
-  } else {
-    // Woven bedding folded beside a low shelf.
-    box(c, 21, y - 17, 44, 44, "#8d7558");
-    box(c, 24, y - 13, 38, 33, year < 1970 ? "#c8be9c" : "#b5b7a5");
-    stroke(c, [[25, y - 2], [61, y - 2]], "#77745984");
-    stroke(c, [[25, y + 8], [61, y + 8]], "#77745984");
-    for (let x = 27; x < 61; x += 4) stroke(c, [[x, y + 19], [x, y + 24]], "#a9926d", .7);
   }
+  belongings(c,index,year);
+  if(index===2 && room.id==="lounge") { c.restore();return; }
   const x = room.w - 58;
   if (index === 0 || index === 3) {
+    c.translate(index === 0 ? -4 : -12,index === 0 ? 7 : -12);
     // A pile of folded bath towels on the reception shelf.
     box(c,x,y,37,29,"#8b7455");
     for (let i=0;i<3;i++) {
@@ -385,4 +473,100 @@ export function drawSurveyor(c: CanvasRenderingContext2D, pos: Point, facing: nu
   box(c, 7, -1, 6, 11, "#b9986d", "#745d43");
   stroke(c, [[9,1],[11,7]], "#f0dfb8", .6);
   c.restore();
+}
+
+function folded(c:CanvasRenderingContext2D,x:number,y:number,scale:number,angle:number) {
+  c.save(); c.translate(x,y); c.rotate(angle); c.scale(scale,scale);
+  c.lineCap="round";
+  stroke(c,[[0,20],[0,-18]],"#67412e",1.8);
+  c.beginPath();c.arc(-3,-18,3,0,Math.PI,true);
+  c.lineWidth=1.9;c.strokeStyle="#633f28";c.stroke();
+  c.beginPath(); c.moveTo(0,16); c.lineTo(-7,-11);
+  c.quadraticCurveTo(0,-14,7,-11); c.closePath(); c.fillStyle="#963728"; c.fill();
+  c.lineWidth=.75; c.strokeStyle="#652e26";c.stroke();
+  stroke(c,[[1,14],[-3,-11]],"#df7050",1.9);
+  stroke(c,[[1,13],[3,-11]],"#77251d",1.8);
+  stroke(c,[[-4,0],[4,-1]],"#dbc089",1.7);
+  c.restore();
+}
+
+function silkCanopy(c:CanvasRenderingContext2D,x:number,y:number,r:number,patched:boolean,time:number) {
+  c.save(); c.translate(x,y);
+  oval(c,3,4,r+1,r,"#3f352946");
+  c.rotate(-.22 + .024*Math.sin(time*1.28));
+  const count=12, arc=Math.PI*2/count;
+  const cloth=patched?["#a84d39","#b55c43","#a04638"]:["#ab3628","#c54b33","#b73a2a"];
+  for(let i=0;i<count;i++){
+    c.rotate(arc);
+    c.beginPath();c.moveTo(0,0);
+    c.lineTo(r,0);
+    c.quadraticCurveTo(r*.93*Math.cos(arc/2),r*.93*Math.sin(arc/2),r*Math.cos(arc),r*Math.sin(arc));
+    c.closePath();
+    c.fillStyle=cloth[i%cloth.length]; c.fill();
+    c.lineWidth=.76;c.strokeStyle="#773322";c.stroke();
+    stroke(c,[[1,.3],[r-.6,.3]],"#f4b5719c",.78);
+    oval(c,r,0,.8,.8,"#e1cb97");
+  }
+  if(patched){
+    c.save(); c.rotate(-.64);
+    box(c,r*.32,-r*.18,r*.42,r*.33,"#43575a","#e0bb83");
+    stroke(c,[[r*.36,-r*.08],[r*.68,-r*.08]],"#ccb27d",.7);
+    for(let i=0;i<3;i++)stroke(c,[[r*(.4+i*.1),-r*.13],[r*(.4+i*.1),.08*r]],"#dcc594",.7);
+    c.restore();
+  }
+  oval(c,0,0,2.9,2.9,"#652e21");oval(c,-.3,-.4,1.6,1.6,"#ebd295"); c.restore();
+}
+
+export function umbrellaScene(c:CanvasRenderingContext2D, state:State, details:readonly InnDetail[],time:number) {
+  const rack=details.find(d=>d.id==="stand");
+  if (!rack) return;
+  const old=state.sheet.b0===1, u=state.umbrella;
+  c.save();
+  c.lineCap="round";
+  c.translate(rack.x,rack.y);
+  box(c,-17,-9,34,22,"#705b44");
+  box(c,-14,-7,28,16,"#453c31");
+  for(const x of [-8,0,8])stroke(c,[[x,-7],[x,9]],"#816d50",1.4);
+  if (old && u==="stand") silkCanopy(c,0,-4,22,false,time);
+  else {
+    box(c,-6,-5,12,9,"#ecddb8");stroke(c,[[-3,0],[3,0]],"#95422c",1.6);
+  }
+  c.restore();
+  const rail=SEASIDE.rail;
+  c.save();
+  c.translate(rail.x,SEASIDE.threshold.y+SEASIDE.threshold.h/2);
+  c.lineCap="round";
+  stroke(c,[[0,-24],[-9,-24],[-9,-18],[-4,-18]],"#745535",2.8);
+  stroke(c,[[-1,-25],[-9,-25],[-9,-21]],"#ddb269",.9);
+  if (leftAtRail(u)){
+    if(old) folded(c,-13,-18,1.13,-.22);
+    else {
+      silkCanopy(c,-12,-27,23,true,time);
+      if(u==="hung"){
+        c.rotate(-.22); box(c,-16,-16,10,6,"#f3e0ae");
+        stroke(c,[[-13,-15],[-13,-11]],"#9b4631",1);
+      }
+    }
+    for(const [x,y] of [[-49,-4],[-39,-10],[-56,2],[-47,6]]){
+      oval(c,x,y,2.6,4.6,old?"#4236275b":"#60462937");
+    }
+  }else if(old){
+    for(const x of [-17,-10,-32,-27]){
+      const size=x<-22?3.8:5.7;
+      oval(c,x,-9,size*.52,size,"#394338");
+      oval(c,x,-7,size*.37,size*.52,"#aa9068");
+    }
+  }
+  c.restore();
+  if(u==="carried"){
+    folded(c,state.pos.x+12,state.pos.y-1,.71,.21);
+    if(old && time>0) {
+      const drop = (time*1.4)%1;
+      oval(c,state.pos.x+9,state.pos.y+13+drop*7,.85,1.4,"#374d50a6");
+    }
+  }
+  if(u==="tickets"||u==="signed"){
+    const book=details.find(d=>d.id==="ledger");
+    if(book)box(c,book.x+3,book.y-11,3,12,"#a43724","#ad623e");
+  }
 }

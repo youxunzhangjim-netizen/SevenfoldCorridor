@@ -172,8 +172,8 @@ export class RyokanAudio {
     dip(this.musicBus.gain, 0.82, 0.48);
   }
 
-  scene(weather: InnWeather, year: number, hasClock: boolean, outside = false) {
-    this.mix = innMix(weather, year, hasClock, outside);
+  scene(weather: InnWeather, year: number, hasClock: boolean, outside = false, exposure = 0) {
+    this.mix = innMix(weather, year, hasClock, outside, exposure);
     this.applyMix();
   }
   async configure(sound: boolean, music: boolean, play = false) {
@@ -314,7 +314,34 @@ export class RyokanAudio {
     src.start(c.currentTime + delay);
     return true;
   }
-  object(id: "radio" | "boots" | "chime" | "curtain" | DetailId) {
+  private nextHorn = 0;
+  // The low reed, a slightly detuned companion and their reflections off
+  // the seawall share one breath. The existing pause path stops all voices.
+  ferry() {
+    const c = this.ctx;
+    if (!c || !this.enabled || this.paused || c.state !== "running" || c.currentTime < this.nextHorn) return;
+    this.nextHorn = c.currentTime + 4;
+    const start = c.currentTime + .38;
+    for (const [frequency, level, delay] of [
+      [123, .022, 0], [184.25, .016, .04], [246.8, .006, .08],
+      [369.6, .003, .09], [123.9, .005, .43], [185, .003, .48],
+    ]) {
+      const o = c.createOscillator(), g = c.createGain(), t = start + delay;
+      this.trackTone(o, g);
+      o.frequency.setValueAtTime(frequency * .975,t);
+      o.frequency.exponentialRampToValueAtTime(frequency,t+.24);
+      o.frequency.linearRampToValueAtTime(frequency*.99,t+1.78);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(level,t+.3);
+      g.gain.linearRampToValueAtTime(level*.87,t+.97);
+      g.gain.exponentialRampToValueAtTime(.0001,t+2.18);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t+2.2);
+    }
+  }
+
+  object(id: "fabric" | "tickets" | "radio" | "boots" | "chime" | "curtain" | DetailId) {
     const c = this.ctx;
     if (!c || !this.enabled || this.paused || c.state !== "running") return;
     if (id === "curtain") {
@@ -322,6 +349,16 @@ export class RyokanAudio {
       return;
     }
     this.foreground();
+    if (id === "fabric" || id === "stand") {
+      this.sample("paper", .15, .72, 2600);
+      this.sample("step", .095, 1.42, 3600, .27);
+      return;
+    }
+    if (id === "tickets") {
+      this.sample("paper", .24, .97, 5000);
+      this.sample("paper", .13, 1.23, 5800, .4);
+      return;
+    }
     if (id === "tea") {
       this.sample("pour", 0.42);
       this.sample("bell", 0.086, 2.5, 6400, 1.48);

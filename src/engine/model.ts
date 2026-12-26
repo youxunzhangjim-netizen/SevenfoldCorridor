@@ -1,3 +1,4 @@
+import type { UmbrellaState } from "./umbrella";
 export type Lang = "zh" | "en";
 export type Text = readonly [string, string];
 export type Mode = "cycle2" | "cycle3" | "dual2x2" | "log_spiral" | "memories";
@@ -69,6 +70,7 @@ export interface Wing {
   hints: Text[];
 }
 export interface State {
+  umbrella: UmbrellaState;
   eraWork: EraWork;
   wing: number;
   sheet: Sheet;

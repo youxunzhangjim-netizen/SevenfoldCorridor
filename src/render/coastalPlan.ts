@@ -132,34 +132,95 @@ function foam(c: CanvasRenderingContext2D, weather: InnWeather, time: number) {
   c.restore();
 }
 
-function boat(c: CanvasRenderingContext2D, weather: InnWeather, time: number) {
-  const y = 114 + Math.sin(time * 1.25) * (weather === "rain" ? 1.15 : .55);
-  c.beginPath();
-  c.moveTo(1049, 121);
-  c.quadraticCurveTo(1078, 109, 1100, y - 16);
-  c.strokeStyle = "#625c488f";
-  c.lineWidth = .72;
-  c.stroke();
+// The shore, skiff and jetty use the plan's scale and orientation. Only
+// the reflection and rope move with the tide. There is no horizon in plan.
+function shoals(c: CanvasRenderingContext2D, weather: InnWeather, year:number, time:number) {
   c.save();
-  c.translate(1106, y);
-  c.rotate(-.29 + Math.sin(time * .81) * .024);
-  c.beginPath();
-  c.moveTo(0, -20);
-  c.bezierCurveTo(8.3, -11, 8.8, 6, 6.1, 16);
-  c.lineTo(-6.1, 16);
-  c.bezierCurveTo(-8.8, 6, -8.3, -11, 0, -20);
-  c.closePath();
-  c.fillStyle = "#8a7a60";
-  c.fill();
-  c.strokeStyle = "#535947";
-  c.lineWidth = 1.1;
-  c.stroke();
-  c.fillStyle = "#cfc198";
-  c.fillRect(-5, -4, 10, 3.5);
-  c.fillRect(-5, 8, 10, 3);
-  stroke(c, 0, -13, 0, 23, "#565d4f85", .7);
+  c.lineCap="round";
+  const tide=Math.sin(time*.48);
+  const wash=c.createLinearGradient(west,0,east,0);
+  wash.addColorStop(0,"#e7d8a900");
+  wash.addColorStop(.46,"#e8e2bb44");
+  wash.addColorStop(.75,"#294a4c3b");
+  wash.addColorStop(1,"#122f35a3");
+  c.fillStyle=wash;c.fillRect(west,top,east-west,bottom-top);
+  for(const [cx,cy,size] of [[1116,305,22],[1101,333,9],[1142,283,13],[1090,476,24],[1070,491,12],[1078,168,12]]){
+    c.save();c.translate(cx,cy);c.rotate(-.46);
+    c.fillStyle="#223f3d46";
+    c.beginPath();c.ellipse(0,0,size*.81,size*1.21,0,0,Math.PI*2);c.fill();
+    for(let i=-2;i<=2;i++){
+      const x=i*size*.29;
+      stroke(c,x,0,.2*size,size*(.8-i*.06),"#9daca157",.8);
+    }
+    c.restore();
+  }
+  for(let i=0;i<64;i++){
+    const x=1023+(i*41.1)%147+Math.sin(i+time*.53)*2.7;
+    const y=top+(i*77.61)%(bottom-top);
+    const v=Math.sin(time*.83+i*3.46);
+    const l=4+5*(i%5)+v;
+    c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+v*2,y+l*.35,x-v*2.5,y+l*.74,x+3,y+l);
+    c.lineWidth=(i%3===0?1.3:.75);
+    c.strokeStyle=weather==="clear" && i%3===0?"#e6eac095":"#c4dbd855";
+    c.globalAlpha=.45+.28*v;c.stroke();
+  }
+  c.globalAlpha=1;
+  // The old mooring is in use during the rainy summer. In 1999 a few
+  // split piles are all that remain above the submerged timbers.
+  const jettyY=389;
+  c.translate(1050,jettyY);
+  c.rotate(-.15);
+  c.fillStyle="#21383359";c.fillRect(2,1+tide,77,17);
+  if(year<1999){
+    for(let i=0;i<14;i++) {
+      c.fillStyle=i%3===0?"#977956":"#ae9671";
+      c.fillRect(i*5.55,-6,5.1,13);
+      stroke(c,i*5.55,-6,4.9,0,"#e3cc9a",.75);
+    }
+  }
+  for(const x of [14,43,73]){
+    for(const y of [-7,7]){
+      if(year===1999 && y>0 && x===43)continue;
+      c.fillStyle="#334a4477";c.beginPath();c.arc(x+2,y+2,3.8,0,Math.PI*2);c.fill();
+      c.fillStyle="#504533";c.beginPath();c.arc(x,y,2.8,0,Math.PI*2);c.fill();
+      c.fillStyle="#c3a97c";c.beginPath();c.arc(x-.6,y-.5,1.7,0,Math.PI*2);c.fill();
+      if(x>14){c.beginPath();c.arc(x,y,4.9+tide,.3,2.2);c.strokeStyle="#e3ecdf80";c.lineWidth=.7;c.stroke();}
+    }
+  }
   c.restore();
 }
+
+function boat(c: CanvasRenderingContext2D, weather: InnWeather, time: number, year:number) {
+  const old=year<1999;
+  const y=(old?402:117)+Math.sin(time*.91)*(weather==="rain"?1.1:.46);
+  const x=(old?1111:1103)+Math.sin(time*.53)*1.3;
+  const angle=(old?1.41:-.29)+Math.sin(time*.81)*.033;
+  const bow=27;
+  c.save();c.lineJoin="round";c.lineCap="round";
+  c.beginPath();c.moveTo(old ? 1121 : 1049,old ? 385 : 121);
+  c.quadraticCurveTo(old?1135:1079,old?390:y-8,x+Math.sin(angle)*bow,y-Math.cos(angle)*bow);
+  c.strokeStyle="#463e2dae";c.lineWidth=.95;c.stroke();
+  c.translate(x,y);c.rotate(angle);
+  const hull=new Path2D();
+  hull.moveTo(0,-bow);
+  hull.bezierCurveTo(10,-18,12,7,7,22);
+  hull.quadraticCurveTo(0,25,-7,22);
+  hull.bezierCurveTo(-12,7,-10,-18,0,-bow);
+  c.save();c.translate(3.1,4);c.fillStyle="#1d373c73";c.fill(hull);c.restore();
+  c.fillStyle="#735238";c.strokeStyle="#453929";c.lineWidth=1;c.fill(hull);c.stroke(hull);
+  c.scale(.87,.935);c.fillStyle="#ccb588";c.fill(hull);c.scale(.86,.94);
+  c.fillStyle=old?"#6c7562":"#695943";c.fill(hull);
+  for(const sy of [-9,5,17]){
+    c.fillStyle="#514234";c.fillRect(-9,sy,18,4);
+    c.fillStyle="#c39968";c.fillRect(-9,sy-1,18,3);
+  }
+  stroke(c,-4,12,7,-28,"#cfbc92",1.6);
+  stroke(c,4,-18,1,-4,"#dacda5",3);
+  c.beginPath();c.arc(2,11,3.1,0,Math.PI*2);
+  c.strokeStyle="#c29d76";c.lineWidth=1.35;c.stroke();
+  c.restore();
+}
+
 
 function masonry(c: CanvasRenderingContext2D, color: string) {
   const { rail } = SEASIDE;
@@ -180,6 +241,12 @@ function masonry(c: CanvasRenderingContext2D, color: string) {
 
 function veranda(c: CanvasRenderingContext2D, year: number, weather: InnWeather, woodTexture: HTMLImageElement) {
   const { deck, rail, threshold, caps } = SEASIDE;
+  // Distance from rail to the beach is a cast shadow, not another walkable lane.
+  c.save();c.translate(rail.x+rail.w,deck.y);
+  const shade=c.createLinearGradient(0,0,29,0);
+  shade.addColorStop(0,"#3e3b2d69");shade.addColorStop(1,"#473d2d00");
+  c.fillStyle=shade;c.fillRect(0,0,29,deck.h);
+  c.restore();
   const flood = weather === "rain";
   const wood = pigment[weather].wood;
   const wash = c.createLinearGradient(deck.x, 0, rail.x, 0);
@@ -207,6 +274,10 @@ function veranda(c: CanvasRenderingContext2D, year: number, weather: InnWeather,
     stroke(c, x + 1.1, deck.y + 1, 0, deck.h - 1, "#ecdabc6e", .68);
     const seam = deck.y + 35 + ((x * 11) % (deck.h - 65));
     stroke(c, x, seam, 12, 0, "#59514466", .72);
+  }
+  if(weather==="clear") {
+    for(let y=deck.y+14;y<deck.y+deck.h-4;y+=35)stroke(c,rail.x,y,-21,6,"#3e372d36",3);
+    stroke(c,rail.x-21,deck.y+10,0,deck.h-13,"#44382d38",2.6);
   }
   stroke(c, deck.x, deck.y + 1, 0, deck.h - 1, "#504b40cc", 1.6);
   c.fillStyle = "#5e5849";
@@ -252,6 +323,7 @@ export function coastalView(
   c.lineWidth = 23;
   c.stroke(waterline);
   c.restore();
+  shoals(c, weather, year, time);
   foam(c, weather, time);
 
   c.fillStyle = colors.ground;
@@ -280,7 +352,7 @@ export function coastalView(
   }
   c.restore();
 
-  boat(c, weather, time);
+  boat(c, weather, time,year);
   masonry(c, colors.rock);
   veranda(c, year, weather, woodTexture);
 

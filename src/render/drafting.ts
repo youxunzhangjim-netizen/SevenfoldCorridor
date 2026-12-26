@@ -6,7 +6,7 @@ import {atmosphere} from "../data/innAtmosphere";
 import {SEASIDE} from "../data/innGrounds";
 import type {InnDetail} from "../data/innDetails";
 import { coastalView, SURVEY_PLATE } from "./coastalPlan";
-import {wellWater, windowLight, windowFrames, drawRoomFurnishings, drawWellPaving, drawPeriodObject, drawInnDetail, drawCorrespondence, drawSurveyor} from "./innIllustration";
+import {umbrellaScene,wellWater, windowLight, windowFrames, drawRoomFurnishings, drawWellPaving, drawPeriodObject, drawInnDetail, drawCorrespondence, drawSurveyor} from "./innIllustration";
 import {
   sheetKey,
   tr,
@@ -383,6 +383,7 @@ export class Drafting {
       }
     }
     this.lastPosition = { ...s.pos };
+    umbrellaScene(c, s, details, weatherTime);
     drawSurveyor(c, s.pos, this.facing, this.stride, moving);
     if (year === 1979) {
       for (let i = 0; i < 7; i++) {

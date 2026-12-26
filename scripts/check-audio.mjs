@@ -50,12 +50,17 @@ try {
     const effectsOnly = room.tracks.every(({name, audio}) => audio.paused === (name === "piano"));
     room.object("well");
     const bucket = [...room.sampleVoices].some(v => v.buffer === room.samples.get("bucket"));
+    room.object("fabric");
+    room.ferry();
+    room.ferry();
+    const horn = room.tones.size === 6;
     room.pause();
+    const quietHorn = !room.tones.size;
     const silent = room.tracks.every(({audio}) => audio.paused) && !room.sampleVoices.size;
     await room.configure(true, true, true);
     const restored = room.tracks.every(({audio}) => !audio.paused);
     room.destroy();
-    return {playing, rainy, steps, cue, pour, recovered, effectsOnly, bucket, silent, restored, problems:window.problems};
+    return {horn, quietHorn, playing, rainy, steps, cue, pour, recovered, effectsOnly, bucket, silent, restored, problems:window.problems};
   });
   assert.deepEqual(errors.concat(result.problems), []);
   assert(result.playing && result.pour && result.bucket, "Missing music or interaction recording");
@@ -64,6 +69,7 @@ try {
   assert.equal(result.steps, 1);
   assert(result.cue[0] < .6 && result.cue[1] > .75 && result.cue[1] < .94);
   assert(result.recovered[0] > .95 && result.recovered[1] > .95 && result.recovered[2] < .001);
+  assert(result.horn && result.quietHorn, "The ferry should sound once and stop on pause");
   assert(result.effectsOnly && result.silent && result.restored);
   console.log("Offline audio: piano output, weather, interactions, fades, mute and resume verified.");
 } finally {

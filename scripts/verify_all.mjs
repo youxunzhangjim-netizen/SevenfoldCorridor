@@ -43,6 +43,7 @@ try {
   run(process.execPath, ["scripts/check-achievements.mjs"]);
   run(process.execPath, ["scripts/check-era-workshop.mjs"]);
   run(process.execPath,["scripts/check-fallback.mjs"]);
+  run(process.execPath, ["scripts/check-umbrella.mjs"]);
   await fs.writeFile(
     "reports/verification.json",
     JSON.stringify(
@@ -57,6 +58,7 @@ try {
           "desktop and mobile previews",
           "offline music, weather, interaction balance and sound toggles",
           "input-only browser campaign",
+          "umbrella detour, two eras, reversal, resume and second ending",
         ],
       },
       null,

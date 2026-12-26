@@ -1,3 +1,5 @@
+import { umbrellaStates } from "./umbrella";
+import { SEASIDE, inside } from "../data/innGrounds";
 import {memoryTurn} from "./memoryOrder";
 import { z } from "zod";
 import {
@@ -15,6 +17,7 @@ import { emptyEraWork, eraPuzzleBlocks, eraPuzzleComplete, eraPuzzleScene } from
 export function initial(wing = 0): State {
   return {
     wing,
+    umbrella: "stand",
     eraWork: emptyEraWork(),
     sheet: { b0: 0, b1: 0 },
     pos: { x: 340, y: 500 },
@@ -147,6 +150,7 @@ export function enter(s: State, index: number, w: Wing) {
 const saveSchema = z.object({
   version: z.literal(1),
   state: z.object({
+    umbrella: z.enum(umbrellaStates).default("stand"),
     wing: z.number().int().nonnegative(),
     eraWork: z.object({
       crank: z.enum(["resting", "carried", "installed"]),
@@ -180,6 +184,7 @@ export function loadSave(input: unknown, wings: Wing[]) {
     w = wings[s.wing];
   if (!w || s.completed.some(index => index >= wings.length) || new Set(s.completed).size !== s.completed.length)
     throw new Error("Invalid wing");
+  if (w.id !== "well" && s.umbrella !== "stand") throw new Error("Unrelated umbrella record");
   if (w.eraPuzzle && !canEnterWing(s, s.wing, wings)) throw new Error("Veranda is locked");
   if (!w.eraPuzzle && (s.eraWork.crank !== "resting" || s.eraWork.bracket !== "resting" || s.eraWork.readRegister))
     throw new Error("Unrelated repair record");
@@ -231,6 +236,11 @@ export function pathTo(s: State, w: Wing, target: Point): Point[] {
   };
   if (!free(b.x, b.y)) return [];
   const preserve =
+    // An automatic walk to the hook or a room must stay on the current sheet.
+    // Walking around the well manually still advances the year.
+    (w.id === "well" && s.umbrella !== "stand" &&
+      (target.x > SEASIDE.threshold.x + SEASIDE.threshold.w / 2 ||
+        w.rooms.some(room => inside(target, room)))) ||
     (Math.hypot(target.x - w.goal.x, target.y - w.goal.y) < 35 &&
       sheetKey(s.sheet) === w.goalSheet) ||
     eraPuzzleScene(s, w).objects.some((item) => Math.hypot(target.x - item.x, target.y - item.y) < 35) ||

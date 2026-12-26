@@ -4,6 +4,7 @@ import { PERIOD_OBJECTS } from "../data/periodObjects";
 import { initial } from "./game";
 import { sheetKey, type State } from "./model";
 const ids = [
+  "umbrella",
   "night",
   ...WINGS.flatMap((w, i) => [
     "clear:" + i,
@@ -54,6 +55,7 @@ export function marks(p: Progress) {
     letters:
       has("read:memory:mother-letter") && has("read:memory:child-letter"),
     night: has("night"),
+    umbrella: has("umbrella"),
   };
 }
 export const NIGHT_STEPS = [
@@ -91,6 +93,7 @@ export function nightComplete(run: NightRun, s: State) {
   );
 }
 export const ACHIEVEMENTS = [
+  ["umbrella","兩張票根","Two ticket stubs","找出二〇四號房最後退房的客人。","Find out who checked out of Room 204."],
   [
     "notes",
     "字跡猶在",

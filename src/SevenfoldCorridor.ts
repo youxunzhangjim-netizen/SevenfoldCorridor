@@ -1,8 +1,9 @@
+import { umbrellaJournal, umbrellaName, umbrellaReaction } from "./engine/umbrella";
 import {ACHIEVEMENTS,NIGHT_CLUE,emptyProgress,parseProgress,record,marks,startNight,visitNight,nightComplete,type NightRun} from './engine/achievements';
 import {PERIOD_OBJECTS} from "./data/periodObjects";
 import {atmosphere} from "./data/innAtmosphere";
 import { furnishings, nearbyClosedDoor, nearbyFurnishing } from "./data/innDetails";
-import { inside, onVeranda } from "./data/innGrounds";
+import { inside, onVeranda, SEASIDE } from "./data/innGrounds";
 import { WINGS } from "./data/wings";
 import { carriedEraParts, nearbyEraObject, useEraObject } from "./engine/eraPuzzle";
 import {
@@ -246,7 +247,7 @@ function help() {
     "p",
     t(
       "① 移動：方向鍵、WASD，或點按想去的地板。手機也有方向按鈕，右下角可縮放。\n② 閱讀：走近朱紅紙條，按 E、空白鍵或「閱讀／開門」。讀過的信會在圖上攤開。也能查門、打水、泡茶或修理東廊物件。\n③ 紙頁：繞過庭院中央的古井或燈籠，觀察年份改變。順向和反向都能走；院子本身不能穿過。\n④ 開門：找到當前年代可以進入的房間，帶上物件到出口。門上的 × 表示它在這一頁關著。\n⑤ 提示：需要時再按「需要一點提示」，會逐步說得更具體。",
-      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. letters stay open on the map once you read them. You can check doors, draw water, brew tea or repair fittings on the east veranda with the same action.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
+      "① Move with arrows, WASD or a tap on the floor. Touch controls and zoom are also available.\n② Approach a red-edged note; press E, Space or Read / open. Letters stay open on the map once you read them. You can check doors, draw water, brew tea or repair fittings on the east veranda with the same action.\n③ Circle a courtyard landmark and watch the paper year change. You can walk in either direction; the courtyard cannot be crossed.\n④ Visit rooms that open in this year and bring the required objects to the exit. An × marks a closed door.\n⑤ Ask for a hint whenever you need one. Each hint is more specific.",
     ),
   );
   el(
@@ -265,7 +266,12 @@ function journal() {
     t("測繪手帳", "Field journal"),
   );
   const w = activeWing();
-  if (!state.notes.length)
+  const findings = umbrellaJournal(state.umbrella);
+  if (findings.length) {
+    el("h3", tr(umbrellaName, lang));
+    for (const note of findings) el("p", tr(note, lang));
+  }
+  if (!state.notes.length && !findings.length)
     el(
       "p",
       t(
@@ -426,6 +432,10 @@ function win() {
           "你把兩封信並排放在窗邊。晨光照過母親與孩子住過的客房，海風翻動最後一頁。\n\n旅館會消失，走過這裡的人不會。",
           "You place the two letters side by side. Dawn reaches the rooms where mother and child stayed; a sea breeze turns the final page.\n\nThe inn will be gone. The lives that passed through it remain.",
         )
+      : state.umbrella === "signed" ? t(
+          "你把銅鑰交回櫃檯。抽屜裡有一張褪色的照片，母女倆擠在同一把紅傘底下。照片背面寫著「趕上了」。",
+          "You return the key. In the till is a faded photograph of a mother and daughter under one red umbrella. On the back, two words in pencil. “Made it.”",
+        )
       : side ? t(
           "你把候客簿留在修好的告示架上。雨水流進石溝，木廊留出一條乾路。趕早船的人還能在這裡坐一坐。",
           "You leave the register on the restored shelf. Rain runs down the stone channel, leaving the boards dry. There’s still a place to sit while waiting for the early boat.",
@@ -469,6 +479,8 @@ function win() {
 }
 
 const propsByWing = WINGS.map(furnishings);
+const nightDetails = propsByWing[0].filter(detail => detail.id !== "stand");
+const currentDetails = () => night ? nightDetails : propsByWing[state.wing];
 let nearbyReply: { words: Text; wing: number; sheet: string; at: Point; expires: number } | undefined;
 let outside = false;
 
@@ -486,10 +498,17 @@ function periodObject() {
   return PERIOD_OBJECTS.find(p => Math.hypot(p.x - state.pos.x, p.y - state.pos.y) < 43);
 }
 
+let lastExposure = 0;
+function exposureAt(w: Wing, pos: Point) {
+  if (w.rooms.some(room => inside(pos,room))) return -1;
+  const distance = Math.hypot(pos.x - SEASIDE.deck.x, pos.y - (SEASIDE.threshold.y + SEASIDE.threshold.h / 2));
+  return Math.round(Math.max(0,1-distance/185)*10)/10;
+}
 function updateAcoustics(w: Wing) {
   const { weather, year } = atmosphere(w.mode, state.sheet);
   outside = onVeranda(state.pos);
-  audio.scene(weather, year, w.branches.some(b => b.kind === "clock"), outside);
+  lastExposure = exposureAt(w,state.pos);
+  audio.scene(weather, year, w.branches.some(b => b.kind === "clock"), outside, lastExposure);
   canvas.dataset.area = outside ? "veranda" : "inn";
 }
 
@@ -608,11 +627,29 @@ function interact() {
     respond(door.description);
     return;
   }
-  const furnishing = nearbyFurnishing(state, propsByWing[state.wing]);
+  const furnishing = nearbyFurnishing(state, currentDetails());
   if (furnishing) {
     animateProp(furnishing.id);
-    audio.object(furnishing.id);
-    respond(furnishing.response);
+    const effect = umbrellaReaction(state, w, currentDetails());
+    if (effect && !night) {
+      const changed = state.umbrella !== effect.next;
+      if (changed) {
+        state = { ...state, umbrella: effect.next };
+        if (state.umbrella === "signed") earn("umbrella");
+        save();
+        refresh();
+      }
+      audio.object(effect.sound);
+      if (effect.next === "hung" && changed) audio.ferry();
+      if (effect.page) {
+        title(String(era(w.mode,state.sheet)), tr(effect.page,lang), "reading");
+        el("p",tr(effect.words,lang));
+        button(t("記在手帳", "Keep in journal"), close, actions(), true);
+      } else respond(effect.words);
+    } else {
+      audio.object(furnishing.id);
+      respond(furnishing.response);
+    }
     return;
   }
   respond(["走近信件、門或身邊的物件再互動。", "Move closer to a letter, door or furnishing."]);
@@ -727,6 +764,7 @@ function refresh() {
     .filter(m => m.item && state.items.includes(m.item))
     .map(m => m.name);
   names.push(...carriedEraParts(state, w));
+  if (state.umbrella === "carried") names.push(umbrellaName);
   text(
     "items",
     names.length ? names.map(name => tr(name, lang)).join(" / ")
@@ -789,7 +827,8 @@ function updateNearby() {
   const letter = nearest(state, w);
   const exit = Math.hypot(state.pos.x - w.goal.x, state.pos.y - w.goal.y) < 43;
   const door = nearbyClosedDoor(state, w);
-  const furnishing = nearbyFurnishing(state, propsByWing[state.wing]);
+  const furnishing = nearbyFurnishing(state, currentDetails());
+  const effect = furnishing && !night ? umbrellaReaction(state,w,currentDetails()) : undefined;
   const button = q<HTMLButtonElement>("interact");
   const action = state.finished ? t("完成頁", "Completion")
     : repair ? tr(repair.action, lang)
@@ -797,6 +836,7 @@ function updateNearby() {
     : letter ? t("閱讀", "Read")
     : exit ? t("開門", "Open")
     : door ? t("檢查", "Check")
+    : effect ? tr(effect.action,lang)
     : furnishing ? tr(furnishing.action, lang)
     : t("互動", "Interact");
   const label = state.finished ? t("這一幕已完成，可以繼續停留。", "This wing is complete. You may linger.")
@@ -805,9 +845,14 @@ function updateNearby() {
     : letter ? tr(letter.name, lang)
     : exit ? tr(w.goalName, lang)
     : door ? tr(door.name, lang)
+    : effect ? tr(effect.label,lang)
     : furnishing ? tr(furnishing.label, lang)
+    : state.umbrella === "carried" ? (state.sheet.b0 === 1
+      ? t("傘尖還在滴水。", "Water drips from the tip.")
+      : t("雨停了。銅鉤已經生鏽。", "The rain has stopped. The hook is rusted shut."))
     : outside ? t("木廊通往欄杆，石岸在下方。", "The veranda leads to the railing above the seawall.")
-    : t("沿走廊探索，信件和身邊的物件都能互動。", "Explore the corridors and inspect letters or furnishings.");
+    : w.id === "well" && !night && !state.notes.length
+      ? t("井的左邊有封信。", "A letter lies to the left of the well.") : "";
   const reply = nearbyReply;
   const keepReply = reply && reply.wing === state.wing && reply.sheet === sheetKey(state.sheet)
     && reply.expires >= last && Math.hypot(reply.at.x - state.pos.x, reply.at.y - state.pos.y) < 26;
@@ -817,6 +862,7 @@ function updateNearby() {
   canvas.dataset.position = `${state.pos.x.toFixed(2)},${state.pos.y.toFixed(2)}`;
   canvas.dataset.sheet = sheetKey(state.sheet);
   canvas.dataset.wing = String(state.wing);
+  canvas.dataset.umbrella = state.umbrella;
   if (w.eraPuzzle) {
     canvas.dataset.repairCrank = state.eraWork.crank;
     canvas.dataset.repairBracket = state.eraWork.bracket;
@@ -875,7 +921,7 @@ function frame(time: number) {
       const result = move(state, w, dir, stepTime);
       if(result.shifted)render.previousSheet={...state.sheet};
       state = result.state;
-      if (onVeranda(state.pos) !== outside) updateAcoustics(w);
+      if (result.moved && (onVeranda(state.pos) !== outside || lastExposure !== exposureAt(w,state.pos))) updateAcoustics(w);
       stepDistance += result.moved;
       if (stepDistance > 32) {
         const surface = outside ? "veranda" : w.rooms.some(room => inside(state.pos, room)) ? "tatami" : "wood";
@@ -902,7 +948,7 @@ function frame(time: number) {
       }
       updateNearby();
     }
-    render.render(state, w, lang, time / 1000, route, propsByWing[state.wing], onionHeld);
+    render.render(state, w, lang, time / 1000, route, currentDetails(), onionHeld);
     canvas.dataset.onion=String(onionHeld);
     requestAnimationFrame(frame);
   } catch (e) {
@@ -913,7 +959,19 @@ try {
   restore();restoreAchievements();
   render = new Drafting(canvas);
   canvas.dataset.world = `${SURVEY_PLATE.w},${SURVEY_PLATE.h}`;
-  render.zoom = innerWidth < 640 ? 2.5 : 1;
+  // Fit the paper to the available portrait height while keeping a room,
+  // its doorway and the next stretch of corridor within a single view.
+  const maxZoom = 4;
+  let manualZoom = false;
+  function fitPaper() {
+    if (manualZoom) return;
+    const {width,height} = canvas.getBoundingClientRect();
+    if (height <= 0 || width <= 0) return;
+    const heightFit = (height / SURVEY_PLATE.h) / (width / SURVEY_PLATE.w);
+    render.zoom = width < 640 && height > width
+      ? Math.min(maxZoom, Math.max(1, heightFit * .98)) : 1;
+  }
+  fitPaper();
   audio.enabled = sound;
   audio.music = music;
   refresh();
@@ -946,10 +1004,12 @@ try {
     save();
   };
   q("zoom-in").onclick = () => {
-    render.zoom = Math.min(2.5, render.zoom + 0.25);
+    manualZoom = true;
+    render.zoom = Math.min(maxZoom, render.zoom + 0.25);
   };
   q("zoom-out").onclick = () => {
-    render.zoom = Math.max(1, render.zoom - 0.25);
+    manualZoom = true;
+    render.zoom = Math.max(1, render.zoom - (render.zoom > 2.5 ? 0.5 : 0.25));
   };
   function escapePanel() {
     if (entryReturn || entryView === "pause" || (!entryView && !terminalView)) close();
@@ -1042,8 +1102,17 @@ try {
     e.preventDefault();
     canvas.focus({ preventScroll: true });
     destination = render.world(e.clientX, e.clientY);
+    // Stop beside the cloth. A tap on the handle must not target the solid rail.
+    if (!night && activeWing().id === "well") {
+      const rack = currentDetails().find(d => d.id === "stand");
+      const rail = currentDetails().find(d => d.id === "rail");
+      if (rack && Math.hypot(destination.x-rack.x, destination.y-rack.y) < 23)
+        destination = {x:rack.x-27, y:rack.y+9};
+      if (rail && Math.hypot(destination.x-rail.x, destination.y-rail.y+20) < 28)
+        destination = {x:rail.x-18, y:rail.y+4};
+    }
     route = pathTo(state, activeWing(), destination);
-    if (!route.length) respond(["這裡走不通，試試旁邊的走廊。", "That spot is blocked. Try the corridor beside it."]);
+    if (!route.length && Math.hypot(destination.x-state.pos.x,destination.y-state.pos.y)>16) respond(["這裡走不通，試試旁邊的走廊。", "That spot is blocked. Try the corridor beside it."]);
     void audio.resume();
   });
   document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach((b) => {
@@ -1063,9 +1132,10 @@ try {
       b.addEventListener(event, () => (pointerDirection = null));
   });
   if (typeof ResizeObserver !== "undefined") {
-    observer = new ResizeObserver(() =>
-      render.render(state, activeWing(), lang, elapsed, route, propsByWing[state.wing]),
-    );
+    observer = new ResizeObserver(() => {
+      fitPaper();
+      render.render(state, activeWing(), lang, last / 1000, route, currentDetails(), onionHeld);
+    });
     observer.observe(q("blueprintFrame"));
   }
   q("reload").onclick = () => location.reload();
